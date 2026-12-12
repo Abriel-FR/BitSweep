@@ -1,0 +1,52 @@
+using Bitsweep.App.Views;
+using Bitsweep.Presentation;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
+
+namespace Bitsweep.App;
+
+public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
+{
+    private readonly ShellViewModel _shell;
+
+    public MainWindow(ShellViewModel shell)
+    {
+        _shell = shell;
+        InitializeComponent();
+
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Bitsweep.ico"));
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 800));
+
+        foreach (var module in _shell.Modules)
+        {
+            Nav.MenuItems.Add(new NavigationViewItem
+            {
+                Content = module.Title,
+                Tag = module.Id,
+                Icon = new FontIcon { Glyph = module.IconGlyph },
+            });
+        }
+
+        Nav.SelectedItem = Nav.MenuItems[0];
+    }
+
+    private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        var transition = new EntranceNavigationTransitionInfo();
+        if (args.IsSettingsSelected)
+        {
+            ContentFrame.Navigate(typeof(SettingsPage), null, transition);
+            return;
+        }
+
+        if (args.SelectedItemContainer?.Tag is string id && _shell.Find(id) is { } module)
+        {
+            ContentFrame.Navigate(typeof(ModulePage), module, transition);
+        }
+    }
+}

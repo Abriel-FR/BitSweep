@@ -1,0 +1,22 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/Bitsweep.App/Bitsweep.App.csproj" />
+    <Project Path="src/Bitsweep.Core/Bitsweep.Core.csproj" />
+    <Project Path="src/Bitsweep.Elevated/Bitsweep.Elevated.csproj" />
+    <Project Path="src/Bitsweep.Platform/Bitsweep.Platform.csproj" />
+    <Project Path="src/Bitsweep.Presentation/Bitsweep.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Bitsweep.Modules.Cve/Bitsweep.Modules.Cve.csproj" />
+    <Project Path="src/Bitsweep.Modules.Disk/Bitsweep.Modules.Disk.csproj" />
+    <Project Path="src/Bitsweep.Modules.Drivers/Bitsweep.Modules.Drivers.csproj" />
+    <Project Path="src/Bitsweep.Modules.Registry/Bitsweep.Modules.Registry.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Bitsweep.Tests/Bitsweep.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -24,7 +24,35 @@ public sealed partial class DiskPage : Page
         ViewModel = (DiskViewModel)e.Parameter;
         base.OnNavigatedTo(e);
         DriveBox.SelectedItem = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
+        ViewModel.PropertyChanged += OnViewModelChanged;
     }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        ViewModel.PropertyChanged -= OnViewModelChanged;
+        base.OnNavigatedFrom(e);
+    }
+
+    private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DiskViewModel.SelectedRow) && !ReferenceEquals(RowList.SelectedItem, ViewModel.SelectedRow))
+        {
+            RowList.SelectedItem = ViewModel.SelectedRow;
+            if (ViewModel.SelectedRow is { } row)
+            {
+                RowList.ScrollIntoView(row);
+            }
+        }
+    }
+
+    private void OnRowSelected(object sender, SelectionChangedEventArgs e) =>
+        ViewModel.SelectedRow = RowList.SelectedItem as DiskRowViewModel;
+
+    private void OnToggle(object sender, RoutedEventArgs e) =>
+        ViewModel.ToggleCommand.Execute((sender as FrameworkElement)?.Tag as DiskRowViewModel);
+
+    private void OnRowDoubleTapped(object sender, Microsoft.UI.Xaml.Input.DoubleTappedRoutedEventArgs e) =>
+        ViewModel.ToggleCommand.Execute((e.OriginalSource as FrameworkElement)?.DataContext as DiskRowViewModel);
 
     private void OnDriveChanged(object sender, SelectionChangedEventArgs e)
     {

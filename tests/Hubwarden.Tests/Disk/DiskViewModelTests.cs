@@ -61,3 +61,65 @@ public class DiskViewModelTests
         Assert.Equal(@"C:\", vm.ScanTarget);
     }
 }
+
+public class DiskTreeTests
+{
+    private static async Task<DiskViewModel> ScannedAsync(TempTree t)
+    {
+        var drive = new DriveSummary(t.Root, "", "", 0, 0, true);
+        var vm = new DiskViewModel(() => [drive], (path, _, p, ct) => DiskScanner.ScanAsync(path, null, p, ct));
+        await vm.ScanCommand.ExecuteAsync(null);
+        return vm;
+    }
+
+    [Fact]
+    public async Task Expand_and_collapse_insert_and_remove_children()
+    {
+        using var t = new TempTree();
+        t.File("a/b/c.bin", 30);
+        t.File("a/d.bin", 20);
+        t.File("z.bin", 1);
+        var vm = await ScannedAsync(t);
+
+        vm.ToggleCommand.Execute(vm.Rows[0]);
+        Assert.Equal(["a", "b", "d.bin", "z.bin"], vm.Rows.Select(r => r.Name));
+        Assert.Equal(1, vm.Rows[1].Depth);
+
+        vm.ToggleCommand.Execute(vm.Rows[1]);
+        Assert.Equal(["a", "b", "c.bin", "d.bin", "z.bin"], vm.Rows.Select(r => r.Name));
+
+        vm.ToggleCommand.Execute(vm.Rows[0]);
+        Assert.Equal(["a", "z.bin"], vm.Rows.Select(r => r.Name));
+    }
+
+    [Fact]
+    public async Task Sorting_keeps_expanded_folders_open_and_flips_on_second_click()
+    {
+        using var t = new TempTree();
+        t.File("a/x.bin", 5);
+        t.File("a/y.bin", 50);
+        t.File("b.bin", 100);
+        var vm = await ScannedAsync(t);
+        vm.ToggleCommand.Execute(vm.Rows.Single(r => r.Name == "a"));
+
+        vm.SortCommand.Execute("Name");
+        Assert.Equal(["a", "x.bin", "y.bin", "b.bin"], vm.Rows.Select(r => r.Name));
+
+        vm.SortCommand.Execute("Name");
+        Assert.Equal(["b.bin", "a", "y.bin", "x.bin"], vm.Rows.Select(r => r.Name));
+    }
+
+    [Fact]
+    public async Task Select_opens_parents()
+    {
+        using var t = new TempTree();
+        t.File("a/b/c.bin", 30);
+        var vm = await ScannedAsync(t);
+        var c = vm.Root!.Children[0].Children[0].Children[0];
+
+        vm.Select(c);
+
+        Assert.Equal(["a", "b", "c.bin"], vm.Rows.Select(r => r.Name));
+        Assert.Same(c, vm.SelectedRow?.Node);
+    }
+}

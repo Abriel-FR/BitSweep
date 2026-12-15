@@ -36,6 +36,10 @@ jobs:
         shell: pwsh
         run: ./build/publish.ps1 -Arch x64 -VersionSuffix "ci.${{ github.run_number }}"
 
+      - name: List resource files
+        shell: pwsh
+        run: Get-ChildItem artifacts/publish/x64 -Recurse -Include *.pri,*.xbf | ForEach-Object { "$($_.FullName) $($_.Length)" }
+
       - name: Smoke test (app starts and stays up)
         shell: pwsh
         run: |

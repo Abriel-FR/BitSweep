@@ -352,9 +352,7 @@ public sealed class DiskViewModel : ObservableObject
         {
             _shell.Reveal(row.FullPath);
         }
-#pragma warning disable CA1031 // Shown to the user.
-        catch (Exception ex)
-#pragma warning restore CA1031
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
         {
             Status = $"Could not open File Explorer: {ex.Message}";
         }

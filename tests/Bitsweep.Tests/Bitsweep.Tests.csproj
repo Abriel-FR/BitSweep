@@ -14,5 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bitsweep.Core\Bitsweep.Core.csproj" />
     <ProjectReference Include="..\..\src\Bitsweep.Presentation\Bitsweep.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\Bitsweep.Modules.Disk\Bitsweep.Modules.Disk.csproj" />
   </ItemGroup>
 </Project>

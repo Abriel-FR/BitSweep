@@ -6,5 +6,6 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <ProjectReference Include="..\Bitsweep.Core\Bitsweep.Core.csproj" />
+    <ProjectReference Include="..\Bitsweep.Modules.Disk\Bitsweep.Modules.Disk.csproj" />
   </ItemGroup>
 </Project>

@@ -2,7 +2,7 @@ using Bitsweep.Core.Modules;
 
 namespace Bitsweep.Modules.Disk;
 
-/// <summary>See which folders take up the most space on your drives. Scan logic arrives in sprint 2.</summary>
+/// <summary>See which folders take up the most space on your drives (WizTree-like).</summary>
 public sealed class DiskModule(TimeProvider clock) : IFeatureModule
 {
     public string Id => "disk";
@@ -17,10 +17,18 @@ public sealed class DiskModule(TimeProvider clock) : IFeatureModule
 
     public bool RequiresElevation => false;
 
-    public Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
+    /// <summary>Generic scan (used by the dashboard later): the 10 largest top-level folders of the system drive.</summary>
+    public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new ScanProgress(100, "Not implemented yet."));
-        return Task.FromResult(ScanResult.Empty(Id, clock));
+        var drives = DriveCatalog.GetDrives();
+        var systemRoot = Path.GetPathRoot(Environment.SystemDirectory) is { Length: > 0 } r ? r : Path.GetPathRoot(Path.GetFullPath("."))!;
+        var drive = DriveCatalog.Find(drives, systemRoot);
+        var root = await DiskScanner.ScanAsync(systemRoot, drive?.UsedBytes, progress, cancellationToken).ConfigureAwait(false);
+        var findings = root.Children
+            .Where(c => c.IsDirectory)
+            .Take(10)
+            .Select(c => new ScanFinding(c.FullPath, $"{ByteSize.Format(c.Size)} - {c.FileCount:N0} files", Severity.Info))
+            .ToList();
+        return new ScanResult(Id, clock.GetUtcNow(), findings);
     }
 }

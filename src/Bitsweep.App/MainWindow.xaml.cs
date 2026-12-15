@@ -1,5 +1,6 @@
 using Bitsweep.App.Views;
 using Bitsweep.Presentation;
+using Bitsweep.Presentation.Disk;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Controls;
@@ -12,10 +13,12 @@ namespace Bitsweep.App;
 public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 {
     private readonly ShellViewModel _shell;
+    private readonly DiskViewModel _disk;
 
-    public MainWindow(ShellViewModel shell)
+    public MainWindow(ShellViewModel shell, DiskViewModel disk)
     {
         _shell = shell;
+        _disk = disk;
         InitializeComponent();
 
         Title = "Bitsweep";
@@ -47,6 +50,13 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         if (args.IsSettingsSelected)
         {
             ContentFrame.Navigate(typeof(SettingsPage), null, transition);
+            return;
+        }
+
+        // Tabs with their own page; the others use the generic ModulePage.
+        if (args.SelectedItemContainer?.Tag is "disk")
+        {
+            ContentFrame.Navigate(typeof(DiskPage), _disk, transition);
             return;
         }
 

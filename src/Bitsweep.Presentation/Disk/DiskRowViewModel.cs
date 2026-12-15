@@ -13,7 +13,7 @@ public sealed class DiskRowViewModel(DiskNode node, int depth) : ObservableObjec
 
     public int Depth { get; } = depth;
 
-    public double IndentWidth => Depth * 20;
+    public double IndentWidth => Depth * 20.0;
 
     public string Name => Node.Name;
 

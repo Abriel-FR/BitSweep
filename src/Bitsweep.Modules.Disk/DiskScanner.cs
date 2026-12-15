@@ -28,6 +28,7 @@ public static class DiskScanner
     /// <summary>Label of the synthetic entry for space the scan could not see.</summary>
     public const string UnreadableLabel = "Unreadable without admin rights or reserved by Windows";
 
+    /// <summary>Scans <paramref name="root"/> on a background thread and returns its size tree.</summary>
     /// <param name="root">Drive root (e.g. "C:\") or folder to scan.</param>
     /// <param name="expectedBytes">Used space of the drive when scanning a whole drive, to report a percentage and add the unreadable entry; null for a folder.</param>
     public static Task<DiskNode> ScanAsync(string root, long? expectedBytes, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
@@ -100,6 +101,7 @@ public static class DiskScanner
         }
         catch (UnauthorizedAccessException)
         {
+            // No access (system folder without admin rights): counted in the "unreadable" entry.
         }
 
         if (depth < ParallelDepth && subdirs.Count > 1)

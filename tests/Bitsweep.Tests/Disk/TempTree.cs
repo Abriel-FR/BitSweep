@@ -23,6 +23,7 @@ internal sealed class TempTree : IDisposable
         }
         catch (IOException)
         {
+            // Best effort: the OS cleans the temp folder anyway.
         }
     }
 }

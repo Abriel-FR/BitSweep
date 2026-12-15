@@ -34,6 +34,7 @@ public static class DriveCatalog
             }
             catch (UnauthorizedAccessException)
             {
+                // Drive the user may not read (e.g. BitLocker locked): skip it.
             }
         }
 

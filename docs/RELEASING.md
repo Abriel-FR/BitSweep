@@ -16,4 +16,14 @@ SignPath project: slug `bitsweep`, signing policy `release-signing`, two artifac
 - `binaries`: zip of the publish folder, sign `Bitsweep.exe`, `Bitsweep.Elevated.exe` and `Bitsweep*.dll` (Authenticode).
 - `installer`: zip containing `Bitsweep-Setup-*.exe` (Authenticode).
 
-Apply at https://signpath.org/apply once the repository is public and has a first release.
+Signing policy `release-signing`: manual approval by an approver, origin verification on (GitHub repository, `refs/tags/v*`),
+and metadata restrictions: product name `Bitsweep`, product version equal to the tag version.
+
+SignPath Foundation conditions (https://signpath.org/terms), checked before applying:
+
+- Public repository, OSI license (GPL-3.0), no proprietary component, already released (unsigned v0.1.0 is enough).
+- Multi-factor authentication on GitHub and SignPath for every team member.
+- "Code signing policy" and privacy statement in README (home page) and linked from every release.
+- Installer has an uninstaller; system changes are confirmed and preceded by a restore point.
+
+Apply at https://signpath.org/apply.

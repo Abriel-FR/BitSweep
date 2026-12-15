@@ -1,4 +1,5 @@
 using HubWarden.Core.Elevation;
+using HubWarden.Core.Files;
 using HubWarden.Core.Modules;
 using HubWarden.Core.Restore;
 using HubWarden.Modules.Cve;
@@ -49,6 +50,7 @@ public partial class App : Application
 
         services.AddSingleton<IElevationService, ElevationService>();
         services.AddSingleton<IRestorePointService, RestorePointService>();
+        services.AddSingleton<IShellFileService, ShellFileService>();
 
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<SettingsViewModel>();

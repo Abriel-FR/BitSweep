@@ -25,12 +25,16 @@ public sealed partial class DiskPage : Page
         base.OnNavigatedTo(e);
         DriveBox.SelectedItem = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
         ViewModel.PropertyChanged += OnViewModelChanged;
+        ViewModel.TreeChanged += OnTreeChanged;
+        ViewModel.ConfirmRecycleAsync = ConfirmRecycleAsync;
         DrawTreemap();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         ViewModel.PropertyChanged -= OnViewModelChanged;
+        ViewModel.TreeChanged -= OnTreeChanged;
+        ViewModel.ConfirmRecycleAsync = null;
         base.OnNavigatedFrom(e);
     }
 
@@ -49,6 +53,68 @@ public sealed partial class DiskPage : Page
                 RowList.ScrollIntoView(row);
             }
         }
+    }
+
+    private void OnTreeChanged(object? sender, EventArgs e) => DrawTreemap();
+
+    // Right click or keyboard menu key on a line: Explorer, copy path, Recycle Bin.
+    private void OnRowContextRequested(UIElement sender, Microsoft.UI.Xaml.Input.ContextRequestedEventArgs args)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not DiskRowViewModel row)
+        {
+            return;
+        }
+
+        args.Handled = true;
+        ViewModel.SelectedRow = row;
+        var protection = ViewModel.ProtectionReason(row);
+        var menu = new MenuFlyout();
+
+        var reveal = new MenuFlyoutItem { Text = "Open in File Explorer", Icon = new FontIcon { Glyph = "\uE838" }, IsEnabled = !row.Node.IsVirtual };
+        reveal.Click += (_, _) => ViewModel.RevealCommand.Execute(row);
+        menu.Items.Add(reveal);
+
+        var copy = new MenuFlyoutItem { Text = "Copy path", Icon = new FontIcon { Glyph = "\uE8C8" }, IsEnabled = !row.Node.IsVirtual };
+        copy.Click += (_, _) =>
+        {
+            var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            data.SetText(row.FullPath);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
+        };
+        menu.Items.Add(copy);
+
+        menu.Items.Add(new MenuFlyoutSeparator());
+        var recycle = new MenuFlyoutItem
+        {
+            Text = protection is null ? "Move to Recycle Bin" : $"Protected: {protection}",
+            Icon = new FontIcon { Glyph = protection is null ? "\uE74D" : "\uE72E" },
+            IsEnabled = protection is null,
+        };
+        recycle.Click += async (_, _) => await ViewModel.RecycleCommand.ExecuteAsync(row);
+        menu.Items.Add(recycle);
+
+        if (args.TryGetPosition(sender, out var point))
+        {
+            menu.ShowAt(sender, point);
+        }
+        else
+        {
+            menu.ShowAt((FrameworkElement)sender);
+        }
+    }
+
+    private async Task<bool> ConfirmRecycleAsync(DiskRowViewModel row)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Move to Recycle Bin?",
+            Content = $"{row.FullPath}\n{row.SizeText}{(row.IsDirectory ? $", {row.FilesText} files" : string.Empty)}\n\nYou can restore it from the Recycle Bin.",
+            PrimaryButtonText = "Move to Recycle Bin",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     private void OnRowSelected(object sender, SelectionChangedEventArgs e) =>

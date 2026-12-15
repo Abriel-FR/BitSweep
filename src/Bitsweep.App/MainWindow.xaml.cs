@@ -3,7 +3,9 @@ using Bitsweep.Presentation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Bitsweep.App;
 
@@ -15,6 +17,10 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     {
         _shell = shell;
         InitializeComponent();
+
+        Title = "Bitsweep";
+        SystemBackdrop = new MicaBackdrop();
+        AppIcon.Source = new BitmapImage(new Uri(Path.Join(AppContext.BaseDirectory, "Assets", "Bitsweep.png")));
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);

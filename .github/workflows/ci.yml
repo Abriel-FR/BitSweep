@@ -30,7 +30,7 @@ jobs:
           global-json-file: global.json
 
       - name: Unit tests
-        run: dotnet test --project tests/Bitsweep.Tests -c Release
+        run: dotnet test --project tests/Hubwarden.Tests -c Release
 
       - name: Publish app and helper (x64)
         shell: pwsh
@@ -43,29 +43,29 @@ jobs:
       - name: Smoke test (app starts and stays up)
         shell: pwsh
         run: |
-          $p = Start-Process artifacts/publish/x64/Bitsweep.exe -PassThru
+          $p = Start-Process artifacts/publish/x64/Hubwarden.exe -PassThru
           Start-Sleep -Seconds 20
           if ($p.HasExited) {
-            Write-Host "Bitsweep exited with code $($p.ExitCode)"
-            $log = Join-Path $env:LOCALAPPDATA 'Bitsweep/crash.log'
+            Write-Host "Hubwarden exited with code $($p.ExitCode)"
+            $log = Join-Path $env:LOCALAPPDATA 'Hubwarden/crash.log'
             if (Test-Path $log) { Get-Content $log }
             Get-WinEvent -LogName Application -MaxEvents 50 |
               Where-Object { $_.ProviderName -in '.NET Runtime', 'Application Error', 'Windows Error Reporting' } |
               Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message
-            throw 'Bitsweep did not stay up.'
+            throw 'Hubwarden did not stay up.'
           }
           Stop-Process -Id $p.Id -Force
-          Write-Host 'Bitsweep started and stayed up for 20 s.'
+          Write-Host 'Hubwarden started and stayed up for 20 s.'
 
       - name: Build installer
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=0.1.0-ci.${{ github.run_number }}" /DArch=x64 installer\bitsweep.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=0.1.0-ci.${{ github.run_number }}" /DArch=x64 installer\hubwarden.iss
           if ($LASTEXITCODE) { throw 'ISCC failed' }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bitsweep-setup-unsigned-x64
+          name: hubwarden-setup-unsigned-x64
           path: installer/Output/*.exe
           retention-days: 14

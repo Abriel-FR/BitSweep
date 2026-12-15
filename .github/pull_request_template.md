@@ -4,5 +4,5 @@
 
 ## How tested
 
-- [ ] Unit tests pass (`dotnet test --project tests/Bitsweep.Tests`)
+- [ ] Unit tests pass (`dotnet test --project tests/Hubwarden.Tests`)
 - [ ] Tried on Windows 11 (if UI or system change)

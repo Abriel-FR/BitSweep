@@ -21,6 +21,8 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write(e.ExceptionObject);
         UnhandledException += (_, e) => CrashLog.Write(e.Exception);
         InitializeComponent();
+        DebugSettings.XamlResourceReferenceFailed += (_, e) => CrashLog.Write($"XAML resource reference failed: {e.Message}");
+        DebugSettings.BindingFailed += (_, e) => CrashLog.Write($"Binding failed: {e.Message}");
         Services = ConfigureServices();
     }
 

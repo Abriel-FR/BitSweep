@@ -32,6 +32,27 @@ dotnet test --project tests/Bitsweep.Tests
 The interface always runs with standard user rights. Actions that need administrator rights go through a small
 helper (`Bitsweep.Elevated.exe`) that accepts only a fixed list of commands. See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+Only binaries built by the [Release workflow](.github/workflows/release.yml) from this repository's source code are signed.
+Every signing request is approved manually by an approver.
+
+Team roles:
+
+- Committers and reviewers: [Abriel-FR](https://github.com/Abriel-FR)
+- Approvers: [Abriel-FR](https://github.com/Abriel-FR)
+
+Every change, including AI-assisted ones, goes through a pull request reviewed by a committer before it is merged.
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user.
+When you start an update of public data (vulnerability lists, driver updates, new Bitsweep version), Bitsweep only
+*downloads* public files: it never sends your installed software, drivers, files, paths or any identifier.
+No telemetry, no account, no analytics. Details: [PRIVACY.md](PRIVACY.md).
+
 ## License
 
 [GNU GPL v3.0 or later](LICENSE).

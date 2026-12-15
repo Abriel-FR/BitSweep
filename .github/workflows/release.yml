@@ -109,6 +109,9 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           draft: true
+          body: |
+            Check the installer with `SHA256SUMS.txt`.
+            [Code signing policy](https://github.com/${{ github.repository }}#code-signing-policy) · [Privacy](https://github.com/${{ github.repository }}/blob/main/PRIVACY.md)
           generate_release_notes: true
           files: |
             installer/Output/*.exe

@@ -34,7 +34,9 @@ helper (`HubWarden.Elevated.exe`) that accepts only a fixed list of commands. Se
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+Pre-releases (0.x) are **not code-signed yet**: Windows SmartScreen may warn you. Check the installer against `SHA256SUMS.txt`.
+We plan to apply for free code signing from [SignPath Foundation](https://signpath.org/) with version 1.0. Once accepted,
+signed releases will follow the policy below.
 
 Only binaries built by the [Release workflow](.github/workflows/release.yml) from this repository's source code are signed.
 Every signing request is approved manually by an approver.

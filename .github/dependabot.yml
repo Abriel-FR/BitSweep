@@ -7,6 +7,10 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+    ignore:
+      # Stay on the .NET 10 (LTS) line: Microsoft.Extensions majors follow .NET majors.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

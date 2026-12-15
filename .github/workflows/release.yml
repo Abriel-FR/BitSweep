@@ -41,7 +41,7 @@ jobs:
           "value=$v" >> $env:GITHUB_OUTPUT
 
       - name: Unit tests
-        run: dotnet test --project tests/Hubwarden.Tests -c Release
+        run: dotnet test --project tests/HubWarden.Tests -c Release
 
       - name: Publish app and helper
         shell: pwsh

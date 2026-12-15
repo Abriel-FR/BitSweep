@@ -1,8 +1,8 @@
 # Privacy policy
 
-Hubwarden works **entirely on your computer**. It has no telemetry, no analytics, no crash reporting, no account and no online AI.
+HubWarden works **entirely on your computer**. It has no telemetry, no analytics, no crash reporting, no account and no online AI.
 
-## What Hubwarden sends over the network
+## What HubWarden sends over the network
 
 Nothing about you or your PC. This program will not transfer any information to other networked systems unless
 specifically requested by the user.
@@ -14,18 +14,18 @@ Network access happens only when you ask for it (button or scheduled task that y
 | --- | --- | --- |
 | Vulnerabilities (planned, sprint 4) | NVD, CVE.org, CISA KEV | Full public data sets, never a query about a product you have |
 | Driver updates (planned, sprint 3) | Windows Update, through Windows itself | Handled by the Windows Update Agent |
-| New Hubwarden version (planned) | GitHub Releases of this repository | Public release information |
+| New HubWarden version (planned) | GitHub Releases of this repository | Public release information |
 
 Like any download, these servers see a standard web request (your IP address and a generic user agent).
-Their own privacy policies apply to that request. Hubwarden adds no identifier, no list of software, drivers, files or paths.
+Their own privacy policies apply to that request. HubWarden adds no identifier, no list of software, drivers, files or paths.
 
 An offline mode and the full list of contacted domains will be available in Settings.
 
 ## What stays on your computer
 
-Scan results, settings and logs are stored only in `%LOCALAPPDATA%\Hubwarden`. Uninstalling Hubwarden removes the program;
+Scan results, settings and logs are stored only in `%LOCALAPPDATA%\HubWarden`. Uninstalling HubWarden removes the program;
 you can delete that folder to remove all its data.
 
 ## Changes to your system
 
-Hubwarden only changes your system when you confirm an action, and creates a System Restore point first.
+HubWarden only changes your system when you confirm an action, and creates a System Restore point first.

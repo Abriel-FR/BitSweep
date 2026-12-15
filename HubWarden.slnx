@@ -1,0 +1,22 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/HubWarden.App/HubWarden.App.csproj" />
+    <Project Path="src/HubWarden.Core/HubWarden.Core.csproj" />
+    <Project Path="src/HubWarden.Elevated/HubWarden.Elevated.csproj" />
+    <Project Path="src/HubWarden.Platform/HubWarden.Platform.csproj" />
+    <Project Path="src/HubWarden.Presentation/HubWarden.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/HubWarden.Modules.Cve/HubWarden.Modules.Cve.csproj" />
+    <Project Path="src/HubWarden.Modules.Disk/HubWarden.Modules.Disk.csproj" />
+    <Project Path="src/HubWarden.Modules.Drivers/HubWarden.Modules.Drivers.csproj" />
+    <Project Path="src/HubWarden.Modules.Registry/HubWarden.Modules.Registry.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HubWarden.Tests/HubWarden.Tests.csproj" />
+  </Folder>
+</Solution>

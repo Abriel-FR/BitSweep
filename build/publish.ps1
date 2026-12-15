@@ -17,11 +17,11 @@ $common = @('-c', $Configuration, '-r', "win-$Arch", "-p:VersionSuffix=$VersionS
 
 Remove-Item $out, $helperOut -Recurse -Force -ErrorAction SilentlyContinue
 
-dotnet publish "$root/src/Hubwarden.App/Hubwarden.App.csproj" @common "-p:Platform=$platform" -o $out
+dotnet publish "$root/src/HubWarden.App/HubWarden.App.csproj" @common "-p:Platform=$platform" -o $out
 if ($LASTEXITCODE) { throw "App publish failed" }
 
-dotnet publish "$root/src/Hubwarden.Elevated/Hubwarden.Elevated.csproj" @common -o $helperOut
+dotnet publish "$root/src/HubWarden.Elevated/HubWarden.Elevated.csproj" @common -o $helperOut
 if ($LASTEXITCODE) { throw "Helper publish failed" }
 
-Copy-Item (Join-Path $helperOut 'Hubwarden.Elevated.exe') $out
+Copy-Item (Join-Path $helperOut 'HubWarden.Elevated.exe') $out
 Write-Host "Published to $out"

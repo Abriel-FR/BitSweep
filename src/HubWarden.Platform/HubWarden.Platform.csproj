@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows implementations of Core services used by the (non-elevated) app. -->
+  <PropertyGroup>
+    <TargetFramework>$(HubWardenWindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(HubWardenMinWindows)</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
+  </ItemGroup>
+</Project>

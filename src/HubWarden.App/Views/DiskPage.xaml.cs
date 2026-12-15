@@ -27,6 +27,7 @@ public sealed partial class DiskPage : Page
         ViewModel.PropertyChanged += OnViewModelChanged;
         ViewModel.TreeChanged += OnTreeChanged;
         ViewModel.ConfirmRecycleAsync = ConfirmRecycleAsync;
+        ViewModel.Duplicates.ConfirmAsync = ConfirmDuplicatesAsync;
         DrawTreemap();
     }
 
@@ -35,6 +36,7 @@ public sealed partial class DiskPage : Page
         ViewModel.PropertyChanged -= OnViewModelChanged;
         ViewModel.TreeChanged -= OnTreeChanged;
         ViewModel.ConfirmRecycleAsync = null;
+        ViewModel.Duplicates.ConfirmAsync = null;
         base.OnNavigatedFrom(e);
     }
 
@@ -136,18 +138,45 @@ public sealed partial class DiskPage : Page
 
     private async void OnChooseFolder(object sender, RoutedEventArgs e)
     {
+        if (await PickFolderAsync() is { } path)
+        {
+            DriveBox.SelectedItem = null;
+            ViewModel.Folder = path;
+        }
+    }
+
+    private async void OnChooseDuplicatesFolder(object sender, RoutedEventArgs e)
+    {
+        if (await PickFolderAsync() is { } path)
+        {
+            ViewModel.Duplicates.Folder = path;
+        }
+    }
+
+    private static async Task<string?> PickFolderAsync()
+    {
         var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
         picker.FileTypeFilter.Add("*");
 
         // Unpackaged app: the picker must be told which window owns it.
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.Services.GetRequiredService<MainWindow>());
         WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+        return (await picker.PickSingleFolderAsync())?.Path;
+    }
 
-        if (await picker.PickSingleFolderAsync() is { } folder)
+    private async Task<bool> ConfirmDuplicatesAsync(int count, long bytes)
+    {
+        var dialog = new ContentDialog
         {
-            DriveBox.SelectedItem = null;
-            ViewModel.Folder = folder.Path;
-        }
+            XamlRoot = XamlRoot,
+            Title = "Move ticked copies to Recycle Bin?",
+            Content = $"{count} file(s), {ByteSize.Format(bytes)}.\nOne copy of each file is kept. You can restore them from the Recycle Bin.",
+            PrimaryButtonText = "Move to Recycle Bin",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
     }
 
     private IReadOnlyList<TreemapTile> _tiles = [];

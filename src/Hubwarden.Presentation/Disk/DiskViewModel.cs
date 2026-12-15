@@ -20,6 +20,10 @@ public sealed class DiskViewModel : ObservableObject
     private string _status = "Choose a drive or a folder, then scan.";
     private bool _hasError;
     private bool _isScanning;
+    private DiskSortColumn _sortColumn = DiskSortColumn.Size;
+    private bool _sortDescending = true;
+    private DiskRowViewModel? _selectedRow;
+    private readonly HashSet<DiskNode> _expanded = [];
 
     public DiskViewModel(DiskModule module)
         : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync)
@@ -38,6 +42,8 @@ public sealed class DiskViewModel : ObservableObject
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => ScanTarget is not null);
         CancelCommand = ScanCommand.CreateCancelCommand();
         RefreshDrivesCommand = new RelayCommand(RefreshDrives);
+        ToggleCommand = new RelayCommand<DiskRowViewModel>(Toggle);
+        SortCommand = new RelayCommand<string>(SortBy);
         RefreshDrives();
     }
 
@@ -55,6 +61,30 @@ public sealed class DiskViewModel : ObservableObject
     public ICommand CancelCommand { get; }
 
     public ICommand RefreshDrivesCommand { get; }
+
+    /// <summary>Expands or collapses a folder line.</summary>
+    public IRelayCommand<DiskRowViewModel> ToggleCommand { get; }
+
+    /// <summary>Sorts by a column: "Name", "Size", "Files" or "Modified". Same column again flips the order.</summary>
+    public IRelayCommand<string> SortCommand { get; }
+
+    public DiskSortColumn SortColumn
+    {
+        get => _sortColumn;
+        private set => SetProperty(ref _sortColumn, value);
+    }
+
+    public bool SortDescending
+    {
+        get => _sortDescending;
+        private set => SetProperty(ref _sortDescending, value);
+    }
+
+    public DiskRowViewModel? SelectedRow
+    {
+        get => _selectedRow;
+        set => SetProperty(ref _selectedRow, value);
+    }
 
     public DiskNode? Root
     {
@@ -166,6 +196,7 @@ public sealed class DiskViewModel : ObservableObject
         Progress = 0;
         Status = $"Scanning {target}...";
         Root = null;
+        _expanded.Clear();
         Rows.Clear();
 
         var progress = new Progress<ScanProgress>(p =>
@@ -203,17 +234,122 @@ public sealed class DiskViewModel : ObservableObject
         }
     }
 
-    private void ShowRoot()
+    private void ShowRoot() => Rebuild();
+
+    /// <summary>Rebuilds the visible lines from the tree, keeping expanded folders open.</summary>
+    public void Rebuild()
     {
+        var selected = SelectedRow?.Node;
         Rows.Clear();
         if (Root is null)
         {
             return;
         }
 
-        foreach (var child in Root.Children)
+        AddChildren(Root, 0);
+        SelectedRow = selected is null ? null : Rows.FirstOrDefault(r => ReferenceEquals(r.Node, selected));
+    }
+
+    /// <summary>Opens every parent folder of <paramref name="node"/> and selects its line.</summary>
+    public void Select(DiskNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        for (var p = node.Parent; p is not null && !ReferenceEquals(p, Root); p = p.Parent)
         {
-            Rows.Add(new DiskRowViewModel(child, 0));
+            _expanded.Add(p);
+        }
+
+        SelectedRow = null;
+        Rebuild();
+        SelectedRow = Rows.FirstOrDefault(r => ReferenceEquals(r.Node, node));
+    }
+
+    private void AddChildren(DiskNode parent, int depth)
+    {
+        foreach (var child in Sorted(parent.Children))
+        {
+            var row = new DiskRowViewModel(child, depth) { IsExpanded = _expanded.Contains(child) };
+            Rows.Add(row);
+            if (row.IsExpanded)
+            {
+                AddChildren(child, depth + 1);
+            }
         }
     }
+
+    private void Toggle(DiskRowViewModel? row)
+    {
+        if (row is null || !row.CanExpand)
+        {
+            return;
+        }
+
+        var index = Rows.IndexOf(row);
+        if (index < 0)
+        {
+            return;
+        }
+
+        if (row.IsExpanded)
+        {
+            row.IsExpanded = false;
+            _expanded.Remove(row.Node);
+            while (index + 1 < Rows.Count && Rows[index + 1].Depth > row.Depth)
+            {
+                Rows.RemoveAt(index + 1);
+            }
+
+            return;
+        }
+
+        row.IsExpanded = true;
+        _expanded.Add(row.Node);
+        var insertAt = index + 1;
+        foreach (var child in Sorted(row.Node.Children))
+        {
+            Rows.Insert(insertAt++, new DiskRowViewModel(child, row.Depth + 1));
+        }
+    }
+
+    private void SortBy(string? column)
+    {
+        if (!Enum.TryParse<DiskSortColumn>(column, ignoreCase: true, out var parsed))
+        {
+            return;
+        }
+
+        if (parsed == SortColumn)
+        {
+            SortDescending = !SortDescending;
+        }
+        else
+        {
+            SortColumn = parsed;
+            SortDescending = parsed != DiskSortColumn.Name;
+        }
+
+        Rebuild();
+    }
+
+    private IEnumerable<DiskNode> Sorted(IReadOnlyList<DiskNode> nodes)
+    {
+        IOrderedEnumerable<DiskNode> ordered = SortColumn switch
+        {
+            DiskSortColumn.Name => SortDescending
+                ? nodes.OrderByDescending(n => n.Name, StringComparer.CurrentCultureIgnoreCase)
+                : nodes.OrderBy(n => n.Name, StringComparer.CurrentCultureIgnoreCase),
+            DiskSortColumn.Files => SortDescending ? nodes.OrderByDescending(n => n.FileCount) : nodes.OrderBy(n => n.FileCount),
+            DiskSortColumn.Modified => SortDescending ? nodes.OrderByDescending(n => n.LastWriteUtc) : nodes.OrderBy(n => n.LastWriteUtc),
+            _ => SortDescending ? nodes.OrderByDescending(n => n.Size) : nodes.OrderBy(n => n.Size),
+        };
+        return ordered;
+    }
+}
+
+public enum DiskSortColumn
+{
+    Name,
+    Size,
+    Files,
+    Modified,
 }

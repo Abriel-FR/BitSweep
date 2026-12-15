@@ -1,0 +1,34 @@
+using Hubwarden.Core.Modules;
+
+namespace Hubwarden.Modules.Disk;
+
+/// <summary>See which folders take up the most space on your drives (WizTree-like).</summary>
+public sealed class DiskModule(TimeProvider clock) : IFeatureModule
+{
+    public string Id => "disk";
+
+    public string Title => "Disk usage";
+
+    public string Description => "See which folders take up the most space on your drives.";
+
+    public string IconGlyph => "\uEDA2";
+
+    public int Order => 20;
+
+    public bool RequiresElevation => false;
+
+    /// <summary>Generic scan (used by the dashboard later): the 10 largest top-level folders of the system drive.</summary>
+    public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
+    {
+        var drives = DriveCatalog.GetDrives();
+        var systemRoot = Path.GetPathRoot(Environment.SystemDirectory) is { Length: > 0 } r ? r : Path.GetPathRoot(Path.GetFullPath("."))!;
+        var drive = DriveCatalog.Find(drives, systemRoot);
+        var root = await DiskScanner.ScanAsync(systemRoot, drive?.UsedBytes, progress, cancellationToken).ConfigureAwait(false);
+        var findings = root.Children
+            .Where(c => c.IsDirectory)
+            .Take(10)
+            .Select(c => new ScanFinding(c.FullPath, $"{ByteSize.Format(c.Size)} - {c.FileCount:N0} files", Severity.Info))
+            .ToList();
+        return new ScanResult(Id, clock.GetUtcNow(), findings);
+    }
+}

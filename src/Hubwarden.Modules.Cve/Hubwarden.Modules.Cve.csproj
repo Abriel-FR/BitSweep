@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "Vulnerabilities" tab. Business logic only: the XAML page lives in Hubwarden.App/Views. -->
+  <PropertyGroup>
+    <TargetFramework>$(HubwardenWindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(HubwardenMinWindows)</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Hubwarden.Core\Hubwarden.Core.csproj" />
+  </ItemGroup>
+</Project>

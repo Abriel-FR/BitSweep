@@ -41,7 +41,7 @@ jobs:
           "value=$v" >> $env:GITHUB_OUTPUT
 
       - name: Unit tests
-        run: dotnet test --project tests/Bitsweep.Tests -c Release
+        run: dotnet test --project tests/Hubwarden.Tests -c Release
 
       - name: Publish app and helper
         shell: pwsh
@@ -62,7 +62,7 @@ jobs:
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: bitsweep
+          project-slug: hubwarden
           signing-policy-slug: release-signing
           artifact-configuration-slug: binaries
           github-artifact-id: ${{ steps.unsigned-bin.outputs.artifact-id }}
@@ -73,7 +73,7 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=${{ steps.version.outputs.value }}" /DArch=x64 installer\bitsweep.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=${{ steps.version.outputs.value }}" /DArch=x64 installer\hubwarden.iss
           if ($LASTEXITCODE) { throw 'ISCC failed' }
 
       # 2) Sign the installer itself.
@@ -91,7 +91,7 @@ jobs:
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: bitsweep
+          project-slug: hubwarden
           signing-policy-slug: release-signing
           artifact-configuration-slug: installer
           github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}

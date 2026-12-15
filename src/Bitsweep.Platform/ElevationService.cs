@@ -16,7 +16,7 @@ public sealed class ElevationService : IElevationService
     private readonly string _helperPath;
 
     public ElevationService()
-        : this(Path.Combine(AppContext.BaseDirectory, HelperFileName))
+        : this(Path.Join(AppContext.BaseDirectory, HelperFileName))
     {
     }
 

@@ -19,7 +19,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Bitsweep.ico"));
+        AppWindow.SetIcon(Path.Join(AppContext.BaseDirectory, "Assets", "Bitsweep.ico"));
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 800));
 
         foreach (var module in _shell.Modules)

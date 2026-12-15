@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Small elevated helper (runs as administrator through UAC).
+    Security rules: no UI, no network, no plugin loading, closed list of commands
+    (Core/Elevation/ElevatedCommand.cs), arguments validated before use.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(HubWardenWindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(HubWardenMinWindows)</SupportedOSPlatformVersion>
+    <AssemblyName>HubWarden.Elevated</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Published as one native exe: no runtime to tamper with, fast start. -->
+    <PublishAot>true</PublishAot>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
+  </ItemGroup>
+</Project>

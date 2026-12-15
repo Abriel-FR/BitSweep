@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "Disk usage" tab. Business logic only: the XAML page lives in HubWarden.App/Views.
+       Plain net10.0 (System.IO only) so the scanner is unit-tested on any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
+  </ItemGroup>
+</Project>

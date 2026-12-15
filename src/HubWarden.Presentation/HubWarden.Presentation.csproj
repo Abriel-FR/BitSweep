@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ViewModels (MVVM). No WinUI types here so they stay unit-testable on any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Disk\HubWarden.Modules.Disk.csproj" />
+  </ItemGroup>
+</Project>

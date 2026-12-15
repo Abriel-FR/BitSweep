@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WinUI 3 shell, unpackaged (installed by Inno Setup), always runs WITHOUT admin rights. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(HubWardenWindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(HubWardenMinWindows)</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>$(HubWardenMinWindows)</TargetPlatformMinVersion>
+    <RootNamespace>HubWarden.App</RootNamespace>
+    <AssemblyName>HubWarden</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\HubWarden.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <!-- Needed even when unpackaged: generates HubWarden.pri (compiled XAML and resources). -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
+    <ProjectReference Include="..\HubWarden.Presentation\HubWarden.Presentation.csproj" />
+    <ProjectReference Include="..\HubWarden.Platform\HubWarden.Platform.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Registry\HubWarden.Modules.Registry.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Disk\HubWarden.Modules.Disk.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Drivers\HubWarden.Modules.Drivers.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Cve\HubWarden.Modules.Cve.csproj" />
+  </ItemGroup>
+</Project>

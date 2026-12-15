@@ -1,4 +1,4 @@
-# Hubwarden
+# HubWarden
 
 Free and open-source maintenance tool for **Windows 11**, with a clean, modern interface.
 
@@ -9,12 +9,12 @@ Free and open-source maintenance tool for **Windows 11**, with a clean, modern i
 | Drivers | Lists outdated drivers and updates them from official sources (Windows Update) | Sprint 3 |
 | Vulnerabilities | Matches installed software against published CVEs (NVD, CVE.org, CISA KEV) | Sprint 4 |
 
-Hubwarden never runs in the background: scans are started by you, or scheduled with the Windows Task Scheduler.
+HubWarden never runs in the background: scans are started by you, or scheduled with the Windows Task Scheduler.
 A System Restore point is created before any change to your system.
 
 ## Install
 
-Download `Hubwarden-Setup-x.y.z-x64.exe` from the [Releases](../../releases) page.
+Download `HubWarden-Setup-x.y.z-x64.exe` from the [Releases](../../releases) page.
 Check its SHA-256 against `SHA256SUMS.txt`.
 
 ## Build from source
@@ -23,14 +23,14 @@ Requirements: Windows 11, [.NET 10 SDK](https://dotnet.microsoft.com/download), 
 "Windows application development" workload (for the WinUI app and the native helper).
 
 ```powershell
-dotnet test --project tests/Hubwarden.Tests
+dotnet test --project tests/HubWarden.Tests
 ./build/publish.ps1 -Arch x64      # output: artifacts/publish/x64
 ```
 
 ## Security
 
 The interface always runs with standard user rights. Actions that need administrator rights go through a small
-helper (`Hubwarden.Elevated.exe`) that accepts only a fixed list of commands. See [SECURITY.md](SECURITY.md) to report a vulnerability.
+helper (`HubWarden.Elevated.exe`) that accepts only a fixed list of commands. See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Code signing policy
 
@@ -49,7 +49,7 @@ Every change, including AI-assisted ones, goes through a pull request reviewed b
 ## Privacy
 
 This program will not transfer any information to other networked systems unless specifically requested by the user.
-When you start an update of public data (vulnerability lists, driver updates, new Hubwarden version), Hubwarden only
+When you start an update of public data (vulnerability lists, driver updates, new HubWarden version), HubWarden only
 *downloads* public files: it never sends your installed software, drivers, files, paths or any identifier.
 No telemetry, no account, no analytics. Details: [PRIVACY.md](PRIVACY.md).
 

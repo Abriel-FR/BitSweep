@@ -30,7 +30,7 @@ jobs:
           global-json-file: global.json
 
       - name: Unit tests
-        run: dotnet test --project tests/Hubwarden.Tests -c Release
+        run: dotnet test --project tests/HubWarden.Tests -c Release
 
       - name: Publish app and helper (x64)
         shell: pwsh
@@ -43,19 +43,19 @@ jobs:
       - name: Smoke test (app starts and stays up)
         shell: pwsh
         run: |
-          $p = Start-Process artifacts/publish/x64/Hubwarden.exe -PassThru
+          $p = Start-Process artifacts/publish/x64/HubWarden.exe -PassThru
           Start-Sleep -Seconds 20
           if ($p.HasExited) {
-            Write-Host "Hubwarden exited with code $($p.ExitCode)"
-            $log = Join-Path $env:LOCALAPPDATA 'Hubwarden/crash.log'
+            Write-Host "HubWarden exited with code $($p.ExitCode)"
+            $log = Join-Path $env:LOCALAPPDATA 'HubWarden/crash.log'
             if (Test-Path $log) { Get-Content $log }
             Get-WinEvent -LogName Application -MaxEvents 50 |
               Where-Object { $_.ProviderName -in '.NET Runtime', 'Application Error', 'Windows Error Reporting' } |
               Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message
-            throw 'Hubwarden did not stay up.'
+            throw 'HubWarden did not stay up.'
           }
           Stop-Process -Id $p.Id -Force
-          Write-Host 'Hubwarden started and stayed up for 20 s.'
+          Write-Host 'HubWarden started and stayed up for 20 s.'
 
       - name: Build installer
         shell: pwsh

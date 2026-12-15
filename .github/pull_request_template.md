@@ -4,5 +4,5 @@
 
 ## How tested
 
-- [ ] Unit tests pass (`dotnet test --project tests/Hubwarden.Tests`)
+- [ ] Unit tests pass (`dotnet test --project tests/HubWarden.Tests`)
 - [ ] Tried on Windows 11 (if UI or system change)

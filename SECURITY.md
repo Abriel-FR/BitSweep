@@ -12,7 +12,7 @@ Only the latest release receives security fixes.
 
 ## Design rules
 
-- The UI never runs elevated. Admin work goes through `Hubwarden.Elevated.exe`, which only accepts the commands listed in `src/Hubwarden.Core/Elevation/ElevatedCommand.cs`, validates every argument, and loads system DLLs from System32 only.
+- The UI never runs elevated. Admin work goes through `HubWarden.Elevated.exe`, which only accepts the commands listed in `src/HubWarden.Core/Elevation/ElevatedCommand.cs`, validates every argument, and loads system DLLs from System32 only.
 - The app is installed in Program Files, so only administrators can replace its files.
 - Everything stays on the PC: no telemetry, no crash reporting, no data about the PC is sent anywhere. Public feeds (CVE lists) are downloaded whole and matched locally.
 - No plugin loading, no background process.

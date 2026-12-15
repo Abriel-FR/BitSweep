@@ -14,8 +14,8 @@ AppId={{6F1D2B7A-3C4E-4B8F-9A1D-B17C5E0A9F42}
 AppName=Bitsweep
 AppVersion={#AppVersion}
 AppPublisher=Bitsweep contributors
-AppPublisherURL=https://github.com/OWNER/bitsweep
-AppSupportURL=https://github.com/OWNER/bitsweep/issues
+AppPublisherURL=https://github.com/Abriel-FR/BitSweep
+AppSupportURL=https://github.com/Abriel-FR/BitSweep/issues
 DefaultDirName={autopf}\Bitsweep
 DisableProgramGroupPage=yes
 ; Installed per machine in Program Files so that only administrators can modify

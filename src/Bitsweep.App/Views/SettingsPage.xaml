@@ -50,7 +50,7 @@
               Style="{StaticResource CaptionTextBlockStyle}"
               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
               Text="Free and open-source software, licensed under the GNU GPL v3." />
-          <HyperlinkButton Content="Source code and license" NavigateUri="https://github.com/OWNER/bitsweep" Padding="0" />
+          <HyperlinkButton Content="Source code and license" NavigateUri="https://github.com/Abriel-FR/BitSweep" Padding="0" />
         </StackPanel>
       </Border>
     </StackPanel>

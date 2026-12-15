@@ -13,6 +13,9 @@ Client and discussions are in French; code, comments and commits in English.
 - `tests/Bitsweep.Tests`: xUnit v3 on Microsoft.Testing.Platform, runs on Linux too.
 
 ## Rules
+- LOCAL ONLY (client requirement): no telemetry, analytics, crash reporting or any data about the user's PC sent anywhere. Logs stay on disk (`%LOCALAPPDATA%\Bitsweep`).
+  Downloads from official sources are allowed, but never send installed software, drivers, paths or IDs in requests:
+  fetch whole public feeds (e.g. CVE/NVD/KEV data sets) and match locally. Windows Update driver lookups go through the OS (WUA).
 - UI never elevated. New admin action = new `ElevatedCommand` value + handler in the helper + test in `HelperArgumentsTests`.
 - Any system change: call `IRestorePointService.CreateAsync` first and stop on failure.
 - No background process/service. No reflection/plugin loading: register modules in `App.xaml.cs`.

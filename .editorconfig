@@ -1,0 +1,26 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{xml,csproj,props,targets,xaml,json,yml,yaml,manifest}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:suggestion
+dotnet_sort_system_directives_first = true
+# Library code: never resume on the UI thread by accident.
+dotnet_diagnostic.CA2007.severity = none
+# Messages are English-only for now; localisation comes later via .resw files.
+dotnet_diagnostic.CA1303.severity = none
+# App types (XAML pages, view models) are public by design.
+dotnet_diagnostic.CA1515.severity = none

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WinUI 3 shell, unpackaged (installed by Inno Setup), always runs WITHOUT admin rights. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(BitsweepWindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(BitsweepMinWindows)</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>$(BitsweepMinWindows)</TargetPlatformMinVersion>
+    <RootNamespace>Bitsweep.App</RootNamespace>
+    <AssemblyName>Bitsweep</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Bitsweep.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <!-- Needed even when unpackaged: generates Bitsweep.pri (compiled XAML and resources). -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bitsweep.Core\Bitsweep.Core.csproj" />
+    <ProjectReference Include="..\Bitsweep.Presentation\Bitsweep.Presentation.csproj" />
+    <ProjectReference Include="..\Bitsweep.Platform\Bitsweep.Platform.csproj" />
+    <ProjectReference Include="..\Bitsweep.Modules.Registry\Bitsweep.Modules.Registry.csproj" />
+    <ProjectReference Include="..\Bitsweep.Modules.Disk\Bitsweep.Modules.Disk.csproj" />
+    <ProjectReference Include="..\Bitsweep.Modules.Drivers\Bitsweep.Modules.Drivers.csproj" />
+    <ProjectReference Include="..\Bitsweep.Modules.Cve\Bitsweep.Modules.Cve.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "Registry" tab. Business logic only: the XAML page lives in Bitsweep.App/Views. -->
+  <PropertyGroup>
+    <TargetFramework>$(BitsweepWindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(BitsweepMinWindows)</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bitsweep.Core\Bitsweep.Core.csproj" />
+  </ItemGroup>
+</Project>

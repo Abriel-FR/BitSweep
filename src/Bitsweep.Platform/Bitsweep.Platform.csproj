@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows implementations of Core services used by the (non-elevated) app. -->
+  <PropertyGroup>
+    <TargetFramework>$(BitsweepWindowsTfm)</TargetFramework>
+    <SupportedOSPlatformVersion>$(BitsweepMinWindows)</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bitsweep.Core\Bitsweep.Core.csproj" />
+  </ItemGroup>
+</Project>

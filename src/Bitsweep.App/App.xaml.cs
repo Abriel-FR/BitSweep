@@ -7,6 +7,7 @@ using Bitsweep.Modules.Drivers;
 using Bitsweep.Modules.Registry;
 using Bitsweep.Platform;
 using Bitsweep.Presentation;
+using Bitsweep.Presentation.Disk;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 
@@ -41,7 +42,8 @@ public partial class App : Application
 
         // One line per tab. Modules are registered statically on purpose (no plugin loading).
         services.AddSingleton<IFeatureModule, RegistryModule>();
-        services.AddSingleton<IFeatureModule, DiskModule>();
+        services.AddSingleton<DiskModule>();
+        services.AddSingleton<IFeatureModule>(sp => sp.GetRequiredService<DiskModule>());
         services.AddSingleton<IFeatureModule, DriversModule>();
         services.AddSingleton<IFeatureModule, CveModule>();
 
@@ -50,6 +52,7 @@ public partial class App : Application
 
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<DiskViewModel>();
         services.AddSingleton<MainWindow>();
         return services.BuildServiceProvider();
     }

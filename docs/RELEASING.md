@@ -26,4 +26,5 @@ SignPath Foundation conditions (https://signpath.org/terms), checked before appl
 - "Code signing policy" and privacy statement in README (home page) and linked from every release.
 - Installer has an uninstaller; system changes are confirmed and preceded by a restore point.
 
-Apply at https://signpath.org/apply.
+Apply at https://signpath.org/apply. Decision (Dec 2026): apply with v1.0, once the project has users and a track record
+(the form asks for reputation: downloads, stars, community links).

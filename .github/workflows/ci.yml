@@ -36,6 +36,23 @@ jobs:
         shell: pwsh
         run: ./build/publish.ps1 -Arch x64 -VersionSuffix "ci.${{ github.run_number }}"
 
+      - name: Smoke test (app starts and stays up)
+        shell: pwsh
+        run: |
+          $p = Start-Process artifacts/publish/x64/Bitsweep.exe -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) {
+            Write-Host "Bitsweep exited with code $($p.ExitCode)"
+            $log = Join-Path $env:LOCALAPPDATA 'Bitsweep/crash.log'
+            if (Test-Path $log) { Get-Content $log }
+            Get-WinEvent -LogName Application -MaxEvents 50 |
+              Where-Object { $_.ProviderName -in '.NET Runtime', 'Application Error', 'Windows Error Reporting' } |
+              Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message
+            throw 'Bitsweep did not stay up.'
+          }
+          Stop-Process -Id $p.Id -Force
+          Write-Host 'Bitsweep started and stayed up for 20 s.'
+
       - name: Build installer
         shell: pwsh
         run: |

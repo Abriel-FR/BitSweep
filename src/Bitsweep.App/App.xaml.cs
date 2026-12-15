@@ -18,6 +18,8 @@ public partial class App : Application
 
     public App()
     {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write(e.ExceptionObject);
+        UnhandledException += (_, e) => CrashLog.Write(e.Exception);
         InitializeComponent();
         Services = ConfigureServices();
     }

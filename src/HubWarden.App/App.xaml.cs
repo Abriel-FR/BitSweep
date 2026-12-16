@@ -9,6 +9,7 @@ using HubWarden.Modules.Registry;
 using HubWarden.Platform;
 using HubWarden.Presentation;
 using HubWarden.Presentation.Disk;
+using HubWarden.Presentation.Drivers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 
@@ -45,7 +46,8 @@ public partial class App : Application
         services.AddSingleton<IFeatureModule, RegistryModule>();
         services.AddSingleton<DiskModule>();
         services.AddSingleton<IFeatureModule>(sp => sp.GetRequiredService<DiskModule>());
-        services.AddSingleton<IFeatureModule, DriversModule>();
+        services.AddSingleton<DriversModule>();
+        services.AddSingleton<IFeatureModule>(sp => sp.GetRequiredService<DriversModule>());
         services.AddSingleton<IFeatureModule, CveModule>();
 
         services.AddSingleton<IElevationService, ElevationService>();
@@ -55,6 +57,7 @@ public partial class App : Application
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<DiskViewModel>();
+        services.AddSingleton<DriversViewModel>();
         services.AddSingleton<MainWindow>();
         return services.BuildServiceProvider();
     }

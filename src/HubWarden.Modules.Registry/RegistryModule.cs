@@ -13,7 +13,7 @@ public sealed class RegistryModule(TimeProvider clock) : IFeatureModule
 
     public string IconGlyph => "\uE943";
 
-    public int Order => 10;
+    public int Order => 50;
 
     public bool RequiresElevation => true;
 

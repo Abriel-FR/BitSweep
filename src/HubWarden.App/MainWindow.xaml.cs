@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 
@@ -26,7 +25,6 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         InitializeComponent();
 
         Title = "HubWarden";
-        SystemBackdrop = new MicaBackdrop();
         if (Content is FrameworkElement root)
         {
             UpdateAppIcon(root.ActualTheme);
@@ -50,6 +48,32 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         }
 
         Nav.SelectedItem = Nav.MenuItems[0];
+        _drivers.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DriversViewModel.UpdateCount))
+            {
+                UpdateBadge("drivers", _drivers.UpdateCount);
+            }
+        };
+    }
+
+    // The default Settings label follows the Windows language; the UI is English for now.
+    private void OnNavLoaded(object sender, RoutedEventArgs e)
+    {
+        if (Nav.SettingsItem is NavigationViewItem settings)
+        {
+            settings.Content = "Settings";
+        }
+    }
+
+    // Counter next to a tab (e.g. driver updates found). Nothing shown at zero.
+    private void UpdateBadge(string moduleId, int count)
+    {
+        var item = Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => i.Tag is string id && id == moduleId);
+        if (item is not null)
+        {
+            item.InfoBadge = count > 0 ? new InfoBadge { Value = count } : null;
+        }
     }
 
     private void OnSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

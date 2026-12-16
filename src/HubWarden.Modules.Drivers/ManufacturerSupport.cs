@@ -48,21 +48,12 @@ public static class ManufacturerSupport
         }
 
         var words = name.Split([' ', ',', '.', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
-        foreach (var (keys, link) in Links)
-        {
-            foreach (var key in keys)
-            {
-                // Multi-word or hyphenated keys match as text; short keys ("HP", "AMD") only as a whole word.
-                var hit = key.Contains(' ', StringComparison.Ordinal) || key.Contains('-', StringComparison.Ordinal) || key.Length > 4
-                    ? name.Contains(key, StringComparison.OrdinalIgnoreCase)
-                    : words.Contains(key, StringComparer.OrdinalIgnoreCase);
-                if (hit)
-                {
-                    return link;
-                }
-            }
-        }
+        // Multi-word, hyphenated or long keys match as text; short keys ("HP", "AMD") only as a whole word.
+        bool Matches(string key) =>
+            key.Contains(' ', StringComparison.Ordinal) || key.Contains('-', StringComparison.Ordinal) || key.Length > 4
+                ? name.Contains(key, StringComparison.OrdinalIgnoreCase)
+                : words.Contains(key, StringComparer.OrdinalIgnoreCase);
 
-        return null;
+        return Links.Where(l => l.Keys.Any(Matches)).Select(l => l.Link).FirstOrDefault();
     }
 }

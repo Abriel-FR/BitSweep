@@ -24,6 +24,7 @@ internal static class Program
                 ElevatedCommand.CreateRestorePoint => RestorePoint.Create(arguments),
                 ElevatedCommand.InstallDriverUpdates => DriverUpdates.Install(arguments),
                 ElevatedCommand.CleanRegistry => RegistryCleanup.Clean(arguments),
+                ElevatedCommand.RestoreRegistryBackup => RegistryRestore.Restore(arguments),
                 _ => ElevationExitCode.UnknownCommand,
             });
         }

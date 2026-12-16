@@ -42,12 +42,16 @@ public sealed class RegistryViewModel : ObservableObject
     private readonly Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? _fix;
     private string _fixMessage = string.Empty;
     private FixResultKind _fixResult;
+    private readonly Func<IReadOnlyList<RegistryBackup>> _listBackups;
+    private readonly Func<string, CancellationToken, Task<ElevationResult>>? _restore;
 
     public RegistryViewModel(RegistryModule module, TimeProvider clock, IElevationService elevation)
         : this(
             RegistryModule.AnalyzeAsync,
             clock,
-            (ids, ct) => elevation.RunAsync(ElevatedCommand.CleanRegistry, RegistryFixArguments.Pack(ids), ct))
+            (ids, ct) => elevation.RunAsync(ElevatedCommand.CleanRegistry, RegistryFixArguments.Pack(ids), ct),
+            RegistryBackups.List,
+            (id, ct) => elevation.RunAsync(ElevatedCommand.RestoreRegistryBackup, [id], ct))
     {
         ArgumentNullException.ThrowIfNull(module);
         ArgumentNullException.ThrowIfNull(elevation);
@@ -57,8 +61,13 @@ public sealed class RegistryViewModel : ObservableObject
     public RegistryViewModel(
         Func<IProgress<ScanProgress>?, CancellationToken, Task<IReadOnlyList<RegistryIssue>>> analyze,
         TimeProvider clock,
-        Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? fix = null)
+        Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? fix = null,
+        Func<IReadOnlyList<RegistryBackup>>? listBackups = null,
+        Func<string, CancellationToken, Task<ElevationResult>>? restore = null)
     {
+        _listBackups = listBackups ?? (() => []);
+        _restore = restore;
+        RestoreCommand = new AsyncRelayCommand<RegistryBackup>((b, ct) => RestoreAsync(b, ct), _ => !IsBusy);
         _analyze = analyze;
         _clock = clock;
         _fix = fix;
@@ -94,6 +103,36 @@ public sealed class RegistryViewModel : ObservableObject
 
     /// <summary>Asked before removing (count, how many are "To check"); set by the view. No answer = nothing changed.</summary>
     public Func<int, int, Task<bool>>? ConfirmFixAsync { get; set; }
+
+    /// <summary>Puts back one backup (one UAC prompt, restore point first).</summary>
+    public IAsyncRelayCommand<RegistryBackup> RestoreCommand { get; }
+
+    /// <summary>Asked before restoring; set by the view.</summary>
+    public Func<RegistryBackup, Task<bool>>? ConfirmRestoreAsync { get; set; }
+
+    /// <summary>Backups made before each clean-up, newest first.</summary>
+    public ObservableCollection<RegistryBackup> Backups { get; } = [];
+
+    public bool HasBackups => Backups.Count > 0;
+
+    /// <summary>Reads the backups folder (no admin rights needed).</summary>
+    public void LoadBackups()
+    {
+        Backups.Clear();
+        try
+        {
+            foreach (var backup in _listBackups())
+            {
+                Backups.Add(backup);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Current.Warn("registry", $"Backups could not be listed: {e.Message}");
+        }
+
+        OnPropertyChanged(nameof(HasBackups));
+    }
 
     public int CheckedCount => _all.Count(r => r.IsChecked);
 
@@ -193,6 +232,7 @@ public sealed class RegistryViewModel : ObservableObject
                 AnalyzeCommand.NotifyCanExecuteChanged();
                 FixCommand.NotifyCanExecuteChanged();
                 FixSelectedCommand.NotifyCanExecuteChanged();
+                RestoreCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -289,6 +329,46 @@ public sealed class RegistryViewModel : ObservableObject
         OnPropertyChanged(nameof(HasHijackable));
         OnPropertyChanged(nameof(AnalysedAt));
         OnRowChecked(this, EventArgs.Empty);
+    }
+
+    private async Task RestoreAsync(RegistryBackup? backup, CancellationToken cancellationToken)
+    {
+        if (backup is null || _restore is null || ConfirmRestoreAsync is null || !await ConfirmRestoreAsync(backup).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        FixResult = FixResultKind.None;
+        IsBusy = true;
+        Summary = "Waiting for administrator permission...";
+        ElevationResult result;
+        try
+        {
+            result = await _restore(backup.Id, cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        AppLog.Current.Info("registry", $"Restore of backup {backup.Id}: {result.Code}.");
+        (FixResult, FixMessage) = result.Code switch
+        {
+            ElevationExitCode.Success => (FixResultKind.Success, "The entries of this backup were put back. A restore point was made first."),
+            ElevationExitCode.NothingToInstall => (FixResultKind.Warning,
+                "This backup cannot be used: it is missing or was not written by HubWarden. Nothing was changed."),
+            ElevationExitCode.UserCancelled => (FixResultKind.Warning, "Administrator permission was declined. Nothing was changed."),
+            _ => (FixResultKind.Error, ElevationMessages.Describe(result.Code)),
+        };
+
+        if (result.Code == ElevationExitCode.Success)
+        {
+            await AnalyzeAsync(cancellationToken).ConfigureAwait(true);
+        }
+        else
+        {
+            Summary = BuildSummary();
+        }
     }
 
     private void OnRowChecked(object? sender, EventArgs e)

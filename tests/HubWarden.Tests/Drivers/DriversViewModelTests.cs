@@ -48,6 +48,25 @@ public class DriversViewModelTests
     }
 
     [Fact]
+    public async Task Cards_filter_the_list_and_clicking_the_active_card_goes_back_to_all()
+    {
+        var vm = Create(Driver("Audio"), Driver("Root port", inf: "machine.inf"));
+        await vm.EnsureLoadedAsync();
+        Assert.False(vm.HasProblems);
+
+        vm.FilterCommand.Execute("UpToDate");
+        Assert.True(vm.IsUpToDateFilter);
+        Assert.Equal(["Audio"], vm.Rows.Select(r => r.Name));
+
+        vm.FilterCommand.Execute("UpToDate");
+        Assert.Equal(DriverFilter.All, vm.Filter);
+
+        vm.FilterCommand.Execute("System");
+        vm.FilterCommand.Execute("System");
+        Assert.True(vm.IsAllFilter);
+    }
+
+    [Fact]
     public async Task Read_error_is_shown_instead_of_crashing()
     {
         var vm = new DriversViewModel(_ => throw new InvalidOperationException("boom"), _ => Task.FromResult<IReadOnlyList<DriverOffer>>([]), e => e.Message, TimeProvider.System);

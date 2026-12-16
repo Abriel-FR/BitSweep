@@ -40,6 +40,14 @@
       <SolidColorBrush x:Key="HwStatusWarningBrush" Color="#F5C451" />
       <SolidColorBrush x:Key="HwStatusCriticalBrush" Color="#FF5C6C" />
       <SolidColorBrush x:Key="HwStatusCriticalTextBrush" Color="#FF8A95" />
+      <!-- Shell (NavigationView) on the HubWarden surfaces instead of Windows' default greys. -->
+      <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="HwBackgroundBrush" />
+      <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+      <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="HwNavBackgroundBrush" />
+      <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="HwNavBackgroundBrush" />
+      <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="HwCardInsetBrush" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="HwBackgroundBrush" Color="#F4F5F7" />
@@ -56,6 +64,14 @@
       <SolidColorBrush x:Key="HwStatusWarningBrush" Color="#8F5A06" />
       <SolidColorBrush x:Key="HwStatusCriticalBrush" Color="#C92F42" />
       <SolidColorBrush x:Key="HwStatusCriticalTextBrush" Color="#C92F42" />
+      <!-- Shell (NavigationView) on the HubWarden surfaces instead of Windows' default greys. -->
+      <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="HwBackgroundBrush" />
+      <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+      <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="HwNavBackgroundBrush" />
+      <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="HwNavBackgroundBrush" />
+      <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="HwCardInsetBrush" />
+      <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="HwCardInsetBrush" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="HighContrast">
       <SolidColorBrush x:Key="HwBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />

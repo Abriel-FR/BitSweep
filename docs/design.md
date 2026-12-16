@@ -40,8 +40,15 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
 ## Shapes and layout
 - Cards: corner radius 12, padding 16 to 20, gap 16 between cards.
 - Pills (status, filters): fully rounded, 12 px semibold text on the status colour at about 15% opacity.
+- KPI cards can be filters (Drivers): the active card gets a 2 px Azur outline, clicking it again goes back to "All". A card for an error state (e.g. Problems) only shows when its count is above zero.
 - Lists: two lines per row (name + status on the right, then grey metadata), selected row = inset fill + 2 px Azur bar.
 - Score rings: 0-69 critical, 70-84 warning, 85-100 good.
+
+## Shell
+- Title bar: logo mark + "Hub" / "Warden" (Azur) wordmark. No Mica: flat `HwNavBackgroundBrush` behind the pane, `HwBackgroundBrush` behind pages.
+- Left menu in mockup order (Disk, Drivers, CVE, Registry; Home arrives in sprint 5). Selected item = inset fill + Azur bar.
+- Tab counters use `InfoBadge` (e.g. driver updates found). Health dots per tab come with the health score (sprint 5).
+- "100% local" card above Settings. NavigationView brushes are overridden in `HubWardenTheme.xaml`.
 
 ## Settings pages
 Sections, not cards (like GitHub or Office settings). Reference: "Paramètres v2" board of the design canvas.

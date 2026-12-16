@@ -19,11 +19,17 @@ public sealed class CveModule(TimeProvider clock) : IFeatureModule
 
     /// <summary>Programs installed on this PC (registry only, no network). Empty outside Windows.</summary>
     public static Task<IReadOnlyList<InstalledSoftware>> ListSoftwareAsync(CancellationToken cancellationToken) =>
-        Task.Run(
-            () => OperatingSystem.IsWindows()
-                ? SoftwareInventory.Build(SoftwareRegistryReader.ReadAll(cancellationToken))
-                : (IReadOnlyList<InstalledSoftware>)[],
-            cancellationToken);
+        Task.Run(() => ReadSoftware(cancellationToken), cancellationToken);
+
+    private static IReadOnlyList<InstalledSoftware> ReadSoftware(CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return [];
+        }
+
+        return SoftwareInventory.Build(SoftwareRegistryReader.ReadAll(cancellationToken));
+    }
 
     public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {

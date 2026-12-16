@@ -19,6 +19,12 @@ public enum DriverFilter
 public sealed class DriversViewModel : ObservableObject
 {
     private readonly Func<CancellationToken, Task<IReadOnlyList<InstalledDriver>>> _listDrivers;
+    private readonly Func<CancellationToken, Task<IReadOnlyList<DriverOffer>>> _searchUpdates;
+    private readonly Func<Exception, string> _describeUpdateError;
+    private DateTimeOffset? _readAt;
+    private DateTimeOffset? _checkedAt;
+    private string _updateError = string.Empty;
+    private bool _isCheckingUpdates;
     private readonly TimeProvider _clock;
     private readonly List<DriverRowViewModel> _all = [];
     private DriverFilter _filter = DriverFilter.All;
@@ -30,17 +36,24 @@ public sealed class DriversViewModel : ObservableObject
     private bool _isLoaded;
 
     public DriversViewModel(DriversModule module, TimeProvider clock)
-        : this(DriversModule.ListDriversAsync, clock)
+        : this(DriversModule.ListDriversAsync, DriversModule.SearchUpdatesAsync, DriversModule.DescribeUpdateError, clock)
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
     }
 
-    public DriversViewModel(Func<CancellationToken, Task<IReadOnlyList<InstalledDriver>>> listDrivers, TimeProvider clock)
+    public DriversViewModel(
+        Func<CancellationToken, Task<IReadOnlyList<InstalledDriver>>> listDrivers,
+        Func<CancellationToken, Task<IReadOnlyList<DriverOffer>>> searchUpdates,
+        Func<Exception, string> describeUpdateError,
+        TimeProvider clock)
     {
         _listDrivers = listDrivers;
+        _searchUpdates = searchUpdates;
+        _describeUpdateError = describeUpdateError;
         _clock = clock;
-        RefreshCommand = new AsyncRelayCommand(RefreshAsync);
+        RefreshCommand = new AsyncRelayCommand(ct => RefreshAsync(checkUpdates: false, ct));
+        CheckUpdatesCommand = new AsyncRelayCommand(ct => RefreshAsync(checkUpdates: true, ct), () => IsIdle);
         FilterCommand = new RelayCommand<string>(f =>
         {
             if (Enum.TryParse<DriverFilter>(f, out var filter))
@@ -55,7 +68,11 @@ public sealed class DriversViewModel : ObservableObject
     /// <summary>Lines shown with the current filter and search.</summary>
     public ObservableCollection<DriverRowViewModel> Rows { get; } = [];
 
+    /// <summary>Reads the drivers on this PC only (no network). Runs when the tab opens.</summary>
     public IAsyncRelayCommand RefreshCommand { get; }
+
+    /// <summary>Reads the drivers again, then lets Windows ask Windows Update. Only on the user's click.</summary>
+    public IAsyncRelayCommand CheckUpdatesCommand { get; }
 
     /// <summary>Takes a <see cref="DriverFilter"/> name.</summary>
     public IRelayCommand<string> FilterCommand { get; }
@@ -74,6 +91,7 @@ public sealed class DriversViewModel : ObservableObject
             if (SetProperty(ref _isBusy, value))
             {
                 OnPropertyChanged(nameof(IsIdle));
+                CheckUpdatesCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -99,6 +117,27 @@ public sealed class DriversViewModel : ObservableObject
     }
 
     public bool HasError => Error.Length > 0;
+
+    /// <summary>Why Windows Update could not be checked; the local list stays usable.</summary>
+    public string UpdateError
+    {
+        get => _updateError;
+        private set
+        {
+            if (SetProperty(ref _updateError, value))
+            {
+                OnPropertyChanged(nameof(HasUpdateError));
+            }
+        }
+    }
+
+    public bool HasUpdateError => UpdateError.Length > 0;
+
+    public bool IsCheckingUpdates
+    {
+        get => _isCheckingUpdates;
+        private set => SetProperty(ref _isCheckingUpdates, value);
+    }
 
     public DriverFilter Filter
     {
@@ -187,17 +226,19 @@ public sealed class DriversViewModel : ObservableObject
 
     private IEnumerable<DriverRowViewModel> Mine => _all.Where(r => !r.Driver.IsSystem);
 
-    /// <summary>First load when the tab opens; later loads come from the "Check again" button.</summary>
+    /// <summary>First local read when the tab opens. Windows Update is only asked on the user's click.</summary>
     public Task EnsureLoadedAsync() => IsLoaded || IsBusy ? Task.CompletedTask : RefreshCommand.ExecuteAsync(null);
 
-    private async Task RefreshAsync(CancellationToken cancellationToken)
+    private async Task RefreshAsync(bool checkUpdates, CancellationToken cancellationToken)
     {
         IsBusy = true;
         Error = string.Empty;
-        Summary = "Reading drivers...";
+        UpdateError = string.Empty;
         try
         {
+            Summary = "Reading drivers...";
             var drivers = await _listDrivers(cancellationToken).ConfigureAwait(true);
+            var previousOffers = _all.Where(r => r.Offer is not null).ToDictionary(r => r.Driver.InstanceId, r => r.Offer!, StringComparer.OrdinalIgnoreCase);
             var selectedId = SelectedRow?.Driver.InstanceId;
             _all.Clear();
             _all.AddRange(drivers
@@ -205,11 +246,25 @@ public sealed class DriversViewModel : ObservableObject
                 .OrderByDescending(r => r.Status == DriverStatus.Problem)
                 .ThenBy(r => r.Driver.Category, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase));
+            _readAt = _clock.GetLocalNow();
+
+            // A plain re-read keeps what Windows Update said last time, if the driver did not change since.
+            foreach (var row in _all)
+            {
+                if (previousOffers.TryGetValue(row.Driver.InstanceId, out var offer) && DriverOfferMatcher.IsNewer(offer, row.Driver))
+                {
+                    row.Offer = offer;
+                }
+            }
+
             IsLoaded = true;
-            Summary = $"{DriverCount} drivers · {SystemCount} Windows drivers folded away · read {_clock.GetLocalNow():HH:mm} · nothing about your PC is sent anywhere";
-            OnCountsChanged();
-            ApplyFilter();
-            SelectedRow = Rows.FirstOrDefault(r => r.Driver.InstanceId == selectedId) ?? Rows.FirstOrDefault();
+            Refreshed(selectedId);
+
+            if (checkUpdates)
+            {
+                await CheckUpdatesAsync(cancellationToken).ConfigureAwait(true);
+                Refreshed(selectedId);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -225,7 +280,56 @@ public sealed class DriversViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            IsCheckingUpdates = false;
         }
+    }
+
+    // Windows Update is asked by Windows itself; a failure there keeps the local list usable.
+    private async Task CheckUpdatesAsync(CancellationToken cancellationToken)
+    {
+        IsCheckingUpdates = true;
+        Summary = $"{DriverCount} drivers · checking Windows Update (this can take a minute)...";
+        try
+        {
+            var offers = await _searchUpdates(cancellationToken).ConfigureAwait(true);
+            var matches = DriverOfferMatcher.Match(_all.Select(r => r.Driver), offers);
+            foreach (var row in _all)
+            {
+                row.Offer = matches.GetValueOrDefault(row.Driver.InstanceId);
+            }
+
+            _checkedAt = _clock.GetLocalNow();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Shown to the user; the inventory stays on screen.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            UpdateError = _describeUpdateError(ex);
+        }
+        finally
+        {
+            IsCheckingUpdates = false;
+        }
+    }
+
+    private void Refreshed(string? selectedId)
+    {
+        Summary = BuildSummary();
+        OnCountsChanged();
+        ApplyFilter();
+        SelectedRow = Rows.FirstOrDefault(r => r.Driver.InstanceId == selectedId) ?? Rows.FirstOrDefault();
+    }
+
+    private string BuildSummary()
+    {
+        var check = _checkedAt is { } at
+            ? $"checked with Windows Update at {at:HH:mm}"
+            : $"read at {_readAt:HH:mm} · click Check for updates to ask Windows Update";
+        return $"{DriverCount} drivers · {check} · HubWarden sends nothing about your PC";
     }
 
     private void ApplyFilter()

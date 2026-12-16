@@ -6,8 +6,14 @@ namespace HubWarden.Tests.Drivers;
 
 public class DriversViewModelTests
 {
-    private static DriversViewModel Create(params InstalledDriver[] drivers) =>
-        new(_ => Task.FromResult<IReadOnlyList<InstalledDriver>>(drivers), TimeProvider.System);
+    private static DriversViewModel Create(params InstalledDriver[] drivers) => Create(drivers, []);
+
+    internal static DriversViewModel Create(InstalledDriver[] drivers, DriverOffer[] offers) =>
+        new(
+            _ => Task.FromResult<IReadOnlyList<InstalledDriver>>(drivers),
+            _ => Task.FromResult<IReadOnlyList<DriverOffer>>(offers),
+            e => e.Message,
+            TimeProvider.System);
 
     [Fact]
     public async Task Windows_drivers_are_counted_apart_and_hidden_by_default()
@@ -44,7 +50,7 @@ public class DriversViewModelTests
     [Fact]
     public async Task Read_error_is_shown_instead_of_crashing()
     {
-        var vm = new DriversViewModel(_ => throw new InvalidOperationException("boom"), TimeProvider.System);
+        var vm = new DriversViewModel(_ => throw new InvalidOperationException("boom"), _ => Task.FromResult<IReadOnlyList<DriverOffer>>([]), e => e.Message, TimeProvider.System);
         await vm.EnsureLoadedAsync();
         Assert.True(vm.HasError);
         Assert.Equal("boom", vm.Error);
@@ -57,5 +63,44 @@ public class DriversViewModelTests
         var row = new DriverRowViewModel(Driver("Audio"));
         Assert.Equal("Sound · Realtek · 1.2.3.4 · 2021-08-12", row.Meta);
         Assert.Equal("Up to date", row.StatusText);
+    }
+
+    [Fact]
+    public async Task Windows_update_offer_marks_the_driver_and_fills_the_counters()
+    {
+        var offer = new DriverOffer("guid-1", "Realtek - Audio - 6.0.9733.1", "PCI\\VEN_Audio", "Realtek", "Audio", new DateOnly(2025, 10, 3));
+        var vm = Create([Driver("Audio"), Driver("Wi-Fi")], [offer]);
+        await vm.EnsureLoadedAsync();
+        Assert.Equal(0, vm.UpdateCount);
+        Assert.Contains("Check for updates", vm.Summary, StringComparison.Ordinal);
+
+        await vm.CheckUpdatesCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, vm.UpdateCount);
+        Assert.Equal(1, vm.UpToDateCount);
+        var row = vm.Rows.Single(r => r.Name == "Audio");
+        Assert.Equal(DriverStatus.UpdateAvailable, row.Status);
+        Assert.Equal("6.0.9733.1 · 2025-10-03", row.OfferedText);
+        Assert.Equal("Warning", row.StatusKind);
+        Assert.Contains("checked with Windows Update", vm.Summary, StringComparison.Ordinal);
+
+        vm.Filter = DriverFilter.Updates;
+        Assert.Equal(["Audio"], vm.Rows.Select(r => r.Name));
+    }
+
+    [Fact]
+    public async Task Windows_update_failure_keeps_the_local_list()
+    {
+        var vm = new DriversViewModel(
+            _ => Task.FromResult<IReadOnlyList<InstalledDriver>>([Driver("Audio")]),
+            _ => throw new InvalidOperationException("offline"),
+            e => "No internet: " + e.Message,
+            TimeProvider.System);
+        await vm.CheckUpdatesCommand.ExecuteAsync(null);
+
+        Assert.False(vm.HasError);
+        Assert.Equal("No internet: offline", vm.UpdateError);
+        Assert.Single(vm.Rows);
+        Assert.Contains("Check for updates", vm.Summary, StringComparison.Ordinal);
     }
 }

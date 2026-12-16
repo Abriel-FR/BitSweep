@@ -1,6 +1,9 @@
 namespace HubWarden.Modules.Drivers;
 
-/// <summary>One device present on this PC and the driver Windows loaded for it. Read locally, never sent anywhere.</summary>
+/// <summary>
+/// One device present on this PC and the driver Windows loaded for it. Read locally, never sent anywhere.
+/// <see cref="HardwareIds"/> lists the hardware IDs, most specific first, then the compatible IDs.
+/// </summary>
 public sealed record InstalledDriver(
     string InstanceId,
     string DeviceName,

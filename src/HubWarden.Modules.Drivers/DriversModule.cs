@@ -22,6 +22,31 @@ public sealed class DriversModule(TimeProvider clock) : IFeatureModule
     public static Task<IReadOnlyList<InstalledDriver>> ListDriversAsync(CancellationToken cancellationToken) =>
         Task.Run(() => ReadDrivers(cancellationToken), cancellationToken);
 
+    /// <summary>
+    /// Driver updates offered by Windows Update. The query is made by Windows itself (as in Settings),
+    /// HubWarden adds nothing to it. Empty outside Windows.
+    /// </summary>
+    public static Task<IReadOnlyList<DriverOffer>> SearchUpdatesAsync(CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return Task.FromResult<IReadOnlyList<DriverOffer>>([]);
+        }
+
+        // The WUA search itself cannot be interrupted; cancelling stops waiting for it.
+        return WindowsUpdateClient.SearchDriversAsync().WaitAsync(cancellationToken);
+    }
+
+    public static string DescribeUpdateError(Exception error)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return error?.Message ?? string.Empty;
+        }
+
+        return WindowsUpdateClient.Describe(error);
+    }
+
     private static IReadOnlyList<InstalledDriver> ReadDrivers(CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsWindows())

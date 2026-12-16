@@ -8,10 +8,19 @@ using HubWarden.Modules.Cve.Data;
 namespace HubWarden.Presentation.Cve;
 
 /// <summary>"Vulnerabilities" tab: installed programs, later matched against published CVEs (locally).</summary>
+public enum VulnerabilityFilter
+{
+    All,
+    Vulnerable,
+    Exploited,
+}
+
 public sealed class VulnerabilitiesViewModel : ObservableObject
 {
     private readonly Func<CancellationToken, Task<IReadOnlyList<InstalledSoftware>>> _listSoftware;
     private readonly Func<IProgress<(double Percent, string Status)>, CancellationToken, Task<SyncResult>> _updateDatabase;
+    private readonly Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> _analyze;
+    private VulnerabilityFilter _filter;
     private readonly List<SoftwareRowViewModel> _all = [];
     private string _databaseText = "Vulnerability database not downloaded yet.";
     private string _updateError = string.Empty;
@@ -24,7 +33,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private bool _isLoaded;
 
     public VulnerabilitiesViewModel(CveModule module)
-        : this(CveModule.ListSoftwareAsync, (progress, ct) => module!.UpdateDatabaseAsync(progress, ct))
+        : this(CveModule.ListSoftwareAsync, (progress, ct) => module!.UpdateDatabaseAsync(progress, ct), CveModule.AnalyzeAsync)
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
@@ -32,10 +41,20 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
 
     public VulnerabilitiesViewModel(
         Func<CancellationToken, Task<IReadOnlyList<InstalledSoftware>>> listSoftware,
-        Func<IProgress<(double Percent, string Status)>, CancellationToken, Task<SyncResult>> updateDatabase)
+        Func<IProgress<(double Percent, string Status)>, CancellationToken, Task<SyncResult>> updateDatabase,
+        Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> analyze)
     {
         _listSoftware = listSoftware;
         _updateDatabase = updateDatabase;
+        _analyze = analyze;
+        FilterCommand = new RelayCommand<string>(f =>
+        {
+            if (Enum.TryParse<VulnerabilityFilter>(f, out var filter))
+            {
+                // The KPI cards are the filters: clicking the active one goes back to "All".
+                Filter = filter == Filter ? VulnerabilityFilter.All : filter;
+            }
+        });
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         CheckCommand = new AsyncRelayCommand(CheckAsync, () => IsIdle);
     }
@@ -86,6 +105,31 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     public IAsyncRelayCommand RefreshCommand { get; }
 
     public int SoftwareCount => _all.Count;
+
+    public int VulnerableCount => _all.Count(r => r.IsVulnerable);
+
+    public int ExploitedCount => _all.Count(r => r.IsKnownExploited);
+
+    /// <summary>The red "exploited" card only shows when there is one.</summary>
+    public bool HasExploited => ExploitedCount > 0;
+
+    /// <summary>Takes a <see cref="VulnerabilityFilter"/> name.</summary>
+    public IRelayCommand<string> FilterCommand { get; }
+
+    public VulnerabilityFilter Filter
+    {
+        get => _filter;
+        set
+        {
+            if (SetProperty(ref _filter, value))
+            {
+                ApplyFilter();
+            }
+        }
+    }
+
+    /// <summary>The database was never downloaded: invite the user to run a check.</summary>
+    public bool NeedsDatabase { get; private set; } = true;
 
     public bool IsLoaded
     {
@@ -167,12 +211,24 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         {
             Summary = "Reading installed software...";
             var software = await _listSoftware(cancellationToken).ConfigureAwait(true);
+            Summary = "Comparing with the vulnerability database...";
+            var (database, matches) = await _analyze(software, cancellationToken).ConfigureAwait(true);
             var selected = SelectedRow?.Software;
+            var bySoftware = matches.ToDictionary(m => m.Software);
+
+            // Most urgent first (the matcher's order), then the other programs by name.
             _all.Clear();
-            _all.AddRange(software.Select(s => new SoftwareRowViewModel(s)));
+            _all.AddRange(matches.Select(m => new SoftwareRowViewModel(m.Software, m)));
+            _all.AddRange(software.Where(s => !bySoftware.ContainsKey(s)).Select(s => new SoftwareRowViewModel(s)));
             IsLoaded = true;
+            NeedsDatabase = database.UpdatedAt is null;
+            DatabaseText = Describe(database);
+            OnPropertyChanged(nameof(NeedsDatabase));
             OnPropertyChanged(nameof(SoftwareCount));
-            Summary = SoftwareCount == 1 ? "1 program installed." : $"{SoftwareCount} programs installed.";
+            OnPropertyChanged(nameof(VulnerableCount));
+            OnPropertyChanged(nameof(ExploitedCount));
+            OnPropertyChanged(nameof(HasExploited));
+            Summary = DescribeCounts();
             ApplyFilter();
             SelectedRow = _all.FirstOrDefault(r => r.Software == selected);
         }
@@ -180,7 +236,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         {
             Summary = "Reading cancelled.";
         }
-        catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException or System.Data.Common.DbException)
         {
             Error = e.Message;
             Summary = "The installed software could not be read.";
@@ -211,7 +267,8 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
                     : $"{error} The database from {result.UpdatedAt.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)} is used.";
             }
 
-            Summary = SoftwareCount == 1 ? "1 program installed." : $"{SoftwareCount} programs installed.";
+            // Compare again with the fresh data (local only).
+            await RefreshAsync(cancellationToken).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -222,6 +279,22 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             Progress = 0;
             IsBusy = false;
         }
+    }
+
+    private string DescribeCounts()
+    {
+        var programs = SoftwareCount == 1 ? "1 program" : $"{SoftwareCount} programs";
+        if (NeedsDatabase)
+        {
+            return $"{programs} installed. Check for vulnerabilities to compare them with the public lists of flaws.";
+        }
+
+        return VulnerableCount switch
+        {
+            0 => $"{programs} checked: no known flaw.",
+            1 => $"{programs} checked: 1 has known flaws.",
+            _ => $"{programs} checked: {VulnerableCount} have known flaws.",
+        };
     }
 
     public static string Describe(SyncResult result)
@@ -243,7 +316,13 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private void ApplyFilter()
     {
         Rows.Clear();
-        foreach (var row in _all.Where(r => SearchText.Length == 0 || r.Matches(SearchText)))
+        var shown = _all.Where(r => Filter switch
+        {
+            VulnerabilityFilter.Vulnerable => r.IsVulnerable,
+            VulnerabilityFilter.Exploited => r.IsKnownExploited,
+            _ => true,
+        });
+        foreach (var row in shown.Where(r => SearchText.Length == 0 || r.Matches(SearchText)))
         {
             Rows.Add(row);
         }

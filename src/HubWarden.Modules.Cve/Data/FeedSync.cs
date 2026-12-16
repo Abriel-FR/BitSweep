@@ -48,7 +48,7 @@ public sealed class FeedSync(HttpClient http, VulnerabilityStore store, TimeProv
 
             progress?.Report((92, "Downloading the list of actively exploited flaws (CISA)..."));
             await ImportKnownExploitedAsync(cancellationToken).ConfigureAwait(false);
-            store.SetMeta("updated", now.ToString("O", CultureInfo.InvariantCulture));
+            store.LastUpdate = now;
             progress?.Report((100, "Vulnerability database up to date."));
             return new SyncResult(true, store.CveCount, store.KnownExploitedCount, now, null);
         }
@@ -60,8 +60,7 @@ public sealed class FeedSync(HttpClient http, VulnerabilityStore store, TimeProv
         }
     }
 
-    public DateTimeOffset? LastUpdate =>
-        DateTimeOffset.TryParse(store.GetMeta("updated"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at) ? at : null;
+    public DateTimeOffset? LastUpdate => store.LastUpdate;
 
     // Downloads one feed only if its published checksum changed, and saves it only if the download matches it.
     private async Task ImportFeedAsync(string name, CancellationToken cancellationToken)

@@ -53,11 +53,40 @@ public sealed class CveModule(TimeProvider clock) : IFeatureModule
             },
             cancellationToken);
 
+    /// <summary>
+    /// Compares the programs with the local database. No network: works offline with the last download.
+    /// Returns the database state and the programs with known flaws, most urgent first.
+    /// </summary>
+    public static Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)> AnalyzeAsync(
+        IReadOnlyList<InstalledSoftware> software,
+        CancellationToken cancellationToken) =>
+        Task.Run(
+            () =>
+            {
+                if (!File.Exists(VulnerabilityStore.DefaultPath))
+                {
+                    return (new SyncResult(false, 0, 0, null, null), (IReadOnlyList<SoftwareMatch>)[]);
+                }
+
+                using var store = new VulnerabilityStore(VulnerabilityStore.DefaultPath);
+                var info = new SyncResult(false, store.CveCount, store.KnownExploitedCount, store.LastUpdate, null);
+                cancellationToken.ThrowIfCancellationRequested();
+                return (info, VulnerabilityMatcher.Match(software, store.FindByProduct));
+            },
+            cancellationToken);
+
     public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
         progress?.Report(new ScanProgress(0, "Reading installed software..."));
         var software = await ListSoftwareAsync(cancellationToken).ConfigureAwait(false);
-        progress?.Report(new ScanProgress(100, $"{software.Count} programs read."));
-        return ScanResult.Empty(Id, clock);
+        var (_, matches) = await AnalyzeAsync(software, cancellationToken).ConfigureAwait(false);
+        var findings = matches
+            .Select(m => new ScanFinding(
+                m.Software.Name,
+                m.Cves.Count == 1 ? "1 known flaw" : $"{m.Cves.Count} known flaws",
+                m.IsKnownExploited ? Severity.Critical : m.MaxScore >= 7 ? Severity.High : Severity.Medium))
+            .ToList();
+        progress?.Report(new ScanProgress(100, $"{software.Count} programs checked."));
+        return new ScanResult(Id, clock.GetUtcNow(), findings);
     }
 }

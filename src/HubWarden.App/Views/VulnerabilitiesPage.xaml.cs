@@ -73,6 +73,7 @@ public sealed partial class VulnerabilitiesPage : Page
         AllFilter.IsChecked = ViewModel.Filter == VulnerabilityFilter.All;
         VulnerableFilter.IsChecked = ViewModel.Filter == VulnerabilityFilter.Vulnerable;
         ExploitedFilter.IsChecked = ViewModel.Filter == VulnerabilityFilter.Exploited;
+        ToCheckFilter.IsChecked = ViewModel.Filter == VulnerabilityFilter.ToCheck;
     }
 
     private void OnRowSelected(object sender, SelectionChangedEventArgs e)

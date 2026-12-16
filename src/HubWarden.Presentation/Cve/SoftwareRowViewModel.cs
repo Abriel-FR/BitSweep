@@ -28,15 +28,24 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
         new[] { Software.Publisher, Software.Version, Software.InstallDate?.ToString("d", CultureInfo.CurrentCulture) }
             .Where(s => !string.IsNullOrEmpty(s)));
 
+    /// <summary>Any match, sure or to check: the detail panel and winget apply.</summary>
     public bool IsVulnerable => Match is not null;
 
-    public bool IsKnownExploited => Match?.IsKnownExploited == true;
+    /// <summary>Well-known program (High confidence): counted as a flaw.</summary>
+    public bool IsConfirmed => Match is { Confidence: MatchConfidence.High };
+
+    /// <summary>Name-based guess (Medium confidence): shown as "to check", never counted as a flaw.</summary>
+    public bool NeedsCheck => Match is { Confidence: MatchConfidence.Medium };
+
+    /// <summary>Only sure matches raise the "actively exploited" alarm.</summary>
+    public bool IsKnownExploited => IsConfirmed && Match!.IsKnownExploited;
 
     public int CveCount => Match?.Cves.Count ?? 0;
 
     public string StatusText => Match switch
     {
         null => "No known flaw",
+        { Confidence: MatchConfidence.Medium } => CveCount == 1 ? "To check: 1 possible flaw" : $"To check: {CveCount} possible flaws",
         { IsKnownExploited: true } => "Actively exploited",
         { Cves.Count: 1 } => "1 known flaw",
         _ => $"{CveCount} known flaws",
@@ -46,6 +55,7 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
     public string StatusKind => Match switch
     {
         null => "Good",
+        { Confidence: MatchConfidence.Medium } => "Neutral",
         { IsKnownExploited: true } => "Critical",
         _ => "Warning",
     };
@@ -53,7 +63,7 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
     public string ConfidenceText => Match?.Confidence switch
     {
         MatchConfidence.High => "High: well-known program, exact product name.",
-        MatchConfidence.Medium => "Medium: name and publisher look like the product in the CVE. Check the details.",
+        MatchConfidence.Medium => "To check: the name and publisher look like the product in these flaws, but HubWarden cannot be sure it is the same program. Compare your version with each flaw below before acting.",
         _ => string.Empty,
     };
 
@@ -62,7 +72,7 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
         ? $"Update to version {fixedIn} or later."
         : "Update to the latest version. If none fixes these flaws yet, check the publisher's advice.";
 
-    public IReadOnlyList<CveItemViewModel> Cves { get; } = match?.Cves.Select(c => new CveItemViewModel(c)).ToList() ?? [];
+    public IReadOnlyList<CveItemViewModel> Cves { get; } = match?.Cves.Select(c => new CveItemViewModel(c, match.RangeOf(c.Id), software.Version)).ToList() ?? [];
 
     public bool Matches(string search) =>
         Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
@@ -71,9 +81,16 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
 }
 
 /// <summary>One CVE in the detail panel.</summary>
-public sealed class CveItemViewModel(CveSummary cve)
+public sealed class CveItemViewModel(CveSummary cve, AffectedRange? range = null, string installedVersion = "")
 {
     public CveSummary Cve { get; } = cve ?? throw new ArgumentNullException(nameof(cve));
+
+    /// <summary>Why it matched: "Affects versions before 1.145.3 · yours: 1.143.0".</summary>
+    public string WhyText => range is null
+        ? string.Empty
+        : $"Affects {VulnerabilityMatcher.Describe(range)} · yours: {(installedVersion.Length > 0 ? installedVersion : "unknown")}";
+
+    public bool HasWhy => WhyText.Length > 0;
 
     public string Id => Cve.Id;
 

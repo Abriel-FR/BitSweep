@@ -108,10 +108,15 @@ public class SoftwareInventoryTests
         await vm.EnsureLoadedAsync();
 
         Assert.Equal(["Firefox", "VLC", "Another"], vm.Rows.Select(r => r.Name));
-        Assert.Equal("3 programs checked: 2 have known flaws.", vm.Summary);
-        Assert.Equal((2, 1), (vm.VulnerableCount, vm.ExploitedCount));
+        Assert.Equal("3 programs checked: 1 has known flaws. 1 more may be affected: check it.", vm.Summary);
+        Assert.Equal((1, 1, 1), (vm.VulnerableCount, vm.ExploitedCount, vm.ToCheckCount));
         Assert.Equal("Actively exploited", vm.Rows[0].StatusText);
-        Assert.Equal("2 known flaws", vm.Rows[1].StatusText);
+        Assert.Equal(("To check: 2 possible flaws", "Neutral"), (vm.Rows[1].StatusText, vm.Rows[1].StatusKind));
+
+        vm.FilterCommand.Execute("ToCheck");
+        Assert.Equal("VLC", Assert.Single(vm.Rows).Name);
+        vm.FilterCommand.Execute("Vulnerable");
+        Assert.Equal("Firefox", Assert.Single(vm.Rows).Name);
 
         vm.FilterCommand.Execute("Exploited");
         Assert.Equal("Firefox", Assert.Single(vm.Rows).Name);

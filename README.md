@@ -16,6 +16,8 @@ A System Restore point is created before any change to your system.
 
 Download `HubWarden-Setup-x.y.z-x64.exe` from the [Releases](../../releases) page.
 Check its SHA-256 against `SHA256SUMS.txt`.
+Setup proposes `C:\Program Files\HubWarden` (recommended). You can choose another folder on a local drive; Setup then
+restricts its permissions so that only administrators can change the files.
 
 ## Build from source
 

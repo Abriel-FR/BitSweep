@@ -66,6 +66,12 @@ public static partial class RegistryBackups
         var result = new List<RegistryBackup>();
         foreach (var file in Directory.EnumerateFiles(Folder, "*.reg"))
         {
+            // Only files written by the elevated helper count: anything else could have been planted.
+            if (OperatingSystem.IsWindows() && !IsTrusted(file))
+            {
+                continue;
+            }
+
             var id = System.IO.Path.GetFileNameWithoutExtension(file);
             if (!IsValidId(id) || !DateTime.TryParseExact(id, "yyyyMMdd-HHmmss", null, System.Globalization.DateTimeStyles.AssumeUniversal, out var created))
             {
@@ -134,6 +140,48 @@ public static partial class RegistryBackups
             security.AddAccessRule(new FileSystemAccessRule(admins, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
             security.AddAccessRule(new FileSystemAccessRule(users, FileSystemRights.ReadAndExecute, inherit, PropagationFlags.None, AccessControlType.Allow));
             info.SetAccessControl(security);
+        }
+
+        // The folder may have been created by a standard user before (ProgramData lets users do that), with files
+        // that keep their own owner and rights. Remove everything not owned by Administrators or SYSTEM.
+        foreach (var entry in new DirectoryInfo(Folder).EnumerateFileSystemInfos())
+        {
+            if (entry is FileInfo file && IsTrusted(file.FullName))
+            {
+                continue;
+            }
+
+            if (entry is DirectoryInfo directory)
+            {
+                directory.Delete(recursive: true);
+            }
+            else
+            {
+                entry.Attributes = FileAttributes.Normal;
+                entry.Delete();
+            }
+        }
+    }
+
+    /// <summary>True when the file is owned by Administrators or SYSTEM and is not a link.</summary>
+    [SupportedOSPlatform("windows")]
+    public static bool IsTrusted(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                return false;
+            }
+
+            var owner = info.GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            return owner is not null
+                && (owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid) || owner.IsWellKnown(WellKnownSidType.LocalSystemSid));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return false;
         }
     }
 

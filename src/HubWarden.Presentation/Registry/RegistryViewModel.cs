@@ -232,7 +232,14 @@ public sealed class RegistryViewModel : ObservableObject
         IsBusy = true;
         Error = string.Empty;
         Summary = "Analysing the registry...";
-        var progress = new Progress<ScanProgress>(p => Summary = p.Status);
+        var progress = new Progress<ScanProgress>(p =>
+        {
+            // A late progress message must not overwrite the final summary.
+            if (IsBusy)
+            {
+                Summary = p.Status;
+            }
+        });
         try
         {
             var issues = await _analyze(progress, cancellationToken).ConfigureAwait(true);

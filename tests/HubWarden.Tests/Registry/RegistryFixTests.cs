@@ -110,6 +110,18 @@ public sealed class RegistryFixTests
             .Select(i => i.ToString("x12", System.Globalization.CultureInfo.InvariantCulture))));
     }
 
+    [Fact]
+    public void Names_that_could_inject_lines_in_a_backup_are_refused()
+    {
+        var registry = new FakeRegistry()
+            .Set(RegistryRoot.CurrentUser, Run, "x\r\n[HKEY_LOCAL_MACHINE\\Evil]", @"C:\Old\old.exe");
+        var bad = new RegistryTarget(RegistryRoot.CurrentUser, Run, "x\r\n[HKEY_LOCAL_MACHINE\\Evil]", RegistryAction.DeleteValue);
+
+        Assert.Throws<InvalidDataException>(() => RegFile.Write(registry, [bad], "t"));
+        Assert.False(RegistryFixer.IsAllowed(bad));
+        Assert.False(RegistryFixer.IsAllowed(new RegistryTarget(RegistryRoot.LocalMachine, @"Software\Classes\CLSID\{a]b}", null, RegistryAction.DeleteKey)));
+    }
+
     [Theory]
     [InlineData("20261216-230501", true)]
     [InlineData(@"..\..\evil", false)]

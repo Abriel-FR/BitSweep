@@ -21,6 +21,7 @@ public static class RegFile
         text.Append("; ").Append(title.ReplaceLineEndings(" ")).Append("\r\n\r\n");
         foreach (var target in targets)
         {
+            EnsureSafe(target.KeyPath);
             if (target.ValueName is null)
             {
                 WriteKey(registry, target.Root, target.KeyPath, text, depth: 0);
@@ -51,6 +52,21 @@ public static class RegFile
         return null;
     }
 
+    /// <summary>
+    /// A backup is imported as administrator later: a name with a line break or a bracket could add lines of its own.
+    /// Such names are refused (the whole clean-up stops before anything is removed).
+    /// </summary>
+    public static bool IsSafeName(string name) =>
+        !name.Any(char.IsControl) && !name.Contains('[', StringComparison.Ordinal) && !name.Contains(']', StringComparison.Ordinal);
+
+    private static void EnsureSafe(string name)
+    {
+        if (!IsSafeName(name))
+        {
+            throw new InvalidDataException("A registry name contains characters that cannot be backed up safely.");
+        }
+    }
+
     public static string Hive(RegistryRoot root) => root == RegistryRoot.CurrentUser ? "HKEY_CURRENT_USER" : "HKEY_LOCAL_MACHINE";
 
     private static void WriteKey(IRegistryView registry, RegistryRoot root, string path, StringBuilder text, int depth)
@@ -61,6 +77,7 @@ public static class RegFile
             return;
         }
 
+        EnsureSafe(path);
         text.Append('[').Append(Hive(root)).Append('\\').Append(path).Append("]\r\n");
         foreach (var name in registry.ValueNames(root, path))
         {
@@ -79,6 +96,11 @@ public static class RegFile
 
     internal static void AppendValue(StringBuilder text, string name, RegKind kind, object data)
     {
+        if (name.Any(char.IsControl))
+        {
+            throw new InvalidDataException("A registry value name contains characters that cannot be backed up safely.");
+        }
+
         if (kind == RegKind.Unknown)
         {
             text.Append("; skipped a value of an unsupported type: ").Append(Escape(name)).Append("\r\n");

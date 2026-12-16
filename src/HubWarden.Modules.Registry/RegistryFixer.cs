@@ -19,7 +19,8 @@ public static class RegistryFixer
     public static bool IsAllowed(RegistryTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        if (target.KeyPath.Contains("..", StringComparison.Ordinal) || target.KeyPath.Length == 0)
+        if (target.KeyPath.Contains("..", StringComparison.Ordinal) || target.KeyPath.Length == 0
+            || !RegFile.IsSafeName(target.KeyPath) || (target.ValueName is { } value && value.Any(char.IsControl)))
         {
             return false;
         }

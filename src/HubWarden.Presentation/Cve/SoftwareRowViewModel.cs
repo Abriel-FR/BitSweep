@@ -57,6 +57,11 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
         _ => string.Empty,
     };
 
+    /// <summary>Recommended action (C-04).</summary>
+    public string FixText => Match?.FixedVersion is { } fixedIn
+        ? $"Update to version {fixedIn} or later."
+        : "Update to the latest version. If none fixes these flaws yet, check the publisher's advice.";
+
     public IReadOnlyList<CveItemViewModel> Cves { get; } = match?.Cves.Select(c => new CveItemViewModel(c)).ToList() ?? [];
 
     public bool Matches(string search) =>

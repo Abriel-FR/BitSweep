@@ -210,7 +210,7 @@ public static class NvdFeedReader
                 .SelectMany(n => n.CpeMatch ?? [])
                 .Where(m => m.Vulnerable)
                 .Select(m => (Match: m, Cpe: CpeName.Parse(m.Criteria)))
-                .Where(p => p.Cpe is { Part: 'a' })
+                .Where(p => p.Cpe is { Part: 'a', CanRunOnWindows: true })
                 .Select(p => new AffectedRange(
                     p.Cpe!.Vendor,
                     p.Cpe.Product,

@@ -1,4 +1,5 @@
 using HubWarden.Modules.Cve;
+using HubWarden.Modules.Cve.Data;
 using HubWarden.Presentation.Cve;
 
 namespace HubWarden.Tests.Cve;
@@ -69,16 +70,72 @@ public class SoftwareInventoryTests
             new("Firefox", "Mozilla", "133.0", null, InstallScope.Machine),
             new("Notepad++", "Notepad++ Team", "8.7", null, InstallScope.User),
         ];
-        var vm = new VulnerabilitiesViewModel(_ => Task.FromResult(software));
+        var vm = new VulnerabilitiesViewModel(_ => Task.FromResult(software), (_, _) => Task.FromResult(new SyncResult(false, 0, 0, null, null)), NoMatch);
 
         await vm.EnsureLoadedAsync();
         Assert.Equal(2, vm.Rows.Count);
-        Assert.Equal("2 programs installed.", vm.Summary);
+        Assert.StartsWith("2 programs installed.", vm.Summary, StringComparison.Ordinal);
+        Assert.True(vm.NeedsDatabase);
 
         vm.SearchText = "mozilla";
         Assert.Equal("Firefox", Assert.Single(vm.Rows).Name);
 
         vm.SearchText = "nothing";
         Assert.True(vm.IsEmpty);
+    }
+
+    private static Task<(SyncResult, IReadOnlyList<SoftwareMatch>)> NoMatch(IReadOnlyList<InstalledSoftware> software, CancellationToken cancellationToken) =>
+        Task.FromResult<(SyncResult, IReadOnlyList<SoftwareMatch>)>((new SyncResult(false, 0, 0, null, null), []));
+
+    [Fact]
+    public async Task Vulnerable_programs_come_first_and_the_cards_filter_them()
+    {
+        var firefox = new InstalledSoftware("Firefox", "Mozilla", "120.0", null, InstallScope.Machine);
+        var vlc = new InstalledSoftware("VLC", "VideoLAN", "3.0.18", null, InstallScope.Machine);
+        var notepad = new InstalledSoftware("Another", "Someone", "1.0", null, InstallScope.Machine);
+        var at = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        CveSummary Cve(string id, bool exploited) => new(id, at, 8.8, "High", "Flaw", exploited, false);
+        IReadOnlyList<SoftwareMatch> matches =
+        [
+            new(firefox, MatchConfidence.High, [Cve("CVE-1", true)]),
+            new(vlc, MatchConfidence.Medium, [Cve("CVE-2", false), Cve("CVE-3", false)]),
+        ];
+        var vm = new VulnerabilitiesViewModel(
+            _ => Task.FromResult<IReadOnlyList<InstalledSoftware>>([notepad, firefox, vlc]),
+            (_, _) => Task.FromResult(new SyncResult(true, 10, 1, at, null)),
+            (_, _) => Task.FromResult((new SyncResult(false, 10, 1, at, null), matches)));
+
+        await vm.EnsureLoadedAsync();
+
+        Assert.Equal(["Firefox", "VLC", "Another"], vm.Rows.Select(r => r.Name));
+        Assert.Equal("3 programs checked: 2 have known flaws.", vm.Summary);
+        Assert.Equal((2, 1), (vm.VulnerableCount, vm.ExploitedCount));
+        Assert.Equal("Actively exploited", vm.Rows[0].StatusText);
+        Assert.Equal("2 known flaws", vm.Rows[1].StatusText);
+
+        vm.FilterCommand.Execute("Exploited");
+        Assert.Equal("Firefox", Assert.Single(vm.Rows).Name);
+        vm.FilterCommand.Execute("Exploited");
+        Assert.Equal(3, vm.Rows.Count);
+
+        vm.SearchText = "cve-3";
+        Assert.Equal("VLC", Assert.Single(vm.Rows).Name);
+    }
+
+    [Fact]
+    public async Task Check_keeps_the_previous_database_when_offline()
+    {
+        var updatedAt = new DateTimeOffset(2024, 12, 1, 8, 0, 0, TimeSpan.Zero);
+        var vm = new VulnerabilitiesViewModel(
+            _ => Task.FromResult<IReadOnlyList<InstalledSoftware>>([]),
+            (_, _) => Task.FromResult(new SyncResult(false, 1200, 30, updatedAt, "No network.")),
+            (_, _) => Task.FromResult<(SyncResult, IReadOnlyList<SoftwareMatch>)>((new SyncResult(false, 1200, 30, updatedAt, null), [])));
+
+        await vm.CheckCommand.ExecuteAsync(null);
+
+        Assert.True(vm.HasUpdateError);
+        Assert.StartsWith("No network. The database from", vm.UpdateError, StringComparison.Ordinal);
+        Assert.Contains("1", vm.DatabaseText, StringComparison.Ordinal);
+        Assert.True(vm.IsIdle);
     }
 }

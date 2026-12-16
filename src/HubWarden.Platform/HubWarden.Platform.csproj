@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFramework>$(HubWardenWindowsTfm)</TargetFramework>
     <SupportedOSPlatformVersion>$(HubWardenMinWindows)</SupportedOSPlatformVersion>
+    <!-- LibraryImport (source-generated interop) for the Windows Security Center API. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />

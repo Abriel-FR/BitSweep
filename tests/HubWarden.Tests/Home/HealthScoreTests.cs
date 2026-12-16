@@ -73,4 +73,22 @@ public sealed class HealthScoreTests
         Assert.Equal(100, result.Score);
         Assert.Equal("Neutral", result.TabKinds["cve"]);
     }
+
+    [Fact]
+    public void Windows_protections_count_only_when_windows_says_they_are_off()
+    {
+        var security = new SecurityHealth(Now,
+        [
+            new SecurityCheck("antivirus", "Antivirus", SecurityState.Off, "Off"),
+            new SecurityCheck("uac", "User Account Control", SecurityState.Warning, "Never asks"),
+            new SecurityCheck("firewall", "Firewall", SecurityState.Unknown, "Not reported"),
+        ]);
+
+        var result = HealthScore.Compute(new HealthSnapshot(Security: security), Now);
+
+        Assert.Equal(100 - 20 - 5, result.Score);
+        Assert.Equal(HealthScore.WindowsSecurity, result.Actions[0].TabId);
+        Assert.Equal("Turn on Antivirus", result.Actions[0].Text);
+        Assert.Equal("Critical", result.TabKinds["security"]);
+    }
 }

@@ -16,10 +16,26 @@ public sealed record DiskSpace(string Root, long TotalBytes, long FreeBytes)
     public double UsedRatio => TotalBytes <= 0 ? 0 : (double)UsedBytes / TotalBytes;
 }
 
-/// <summary>Reads the machine summary. Implemented in HubWarden.Platform.</summary>
+public enum SecurityState
+{
+    Good,
+    Warning,
+    Off,
+    Unknown,
+}
+
+/// <summary>One Windows protection (antivirus, firewall, automatic updates, Secure Boot, UAC) and its state.</summary>
+public sealed record SecurityCheck(string Id, string Name, SecurityState State, string Detail);
+
+public sealed record SecurityHealth(DateTimeOffset CheckedAt, IReadOnlyList<SecurityCheck> Checks);
+
+/// <summary>Reads the machine summary and Windows protections. Implemented in HubWarden.Platform.</summary>
 public interface ISystemInfo
 {
     MachineInfo ReadMachine();
+
+    /// <summary>Asks Windows (Security Center and registry) whether its protections are on. Local only.</summary>
+    IReadOnlyList<SecurityCheck> ReadSecurity();
 }
 
 public sealed record FolderSize(string Path, long Bytes);
@@ -49,4 +65,5 @@ public sealed record HealthSnapshot(
     DiskHealth? Disk = null,
     DriverHealth? Drivers = null,
     VulnerabilityHealth? Vulnerabilities = null,
-    RegistryHealth? Registry = null);
+    RegistryHealth? Registry = null,
+    SecurityHealth? Security = null);

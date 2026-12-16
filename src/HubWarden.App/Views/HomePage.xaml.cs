@@ -24,9 +24,19 @@ public sealed partial class HomePage : Page
     {
         if (sender is FrameworkElement { Tag: string tab })
         {
+            if (tab == HealthScore.WindowsSecurity)
+            {
+                OnOpenWindowsSecurity(sender, e);
+                return;
+            }
+
             ViewModel.OpenTabCommand.Execute(tab);
         }
     }
+
+    // Opens Windows' own Security app (built-in URI scheme, nothing to download).
+    private async void OnOpenWindowsSecurity(object sender, RoutedEventArgs e) =>
+        await Windows.System.Launcher.LaunchUriAsync(new Uri("windowsdefender:"));
 
     public static Visibility Not(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 }

@@ -14,6 +14,7 @@ public sealed partial class DiskPage : Page
     public DiskPage()
     {
         InitializeComponent();
+        BuildLegend();
     }
 
     public DiskViewModel ViewModel { get; private set; } = null!;
@@ -145,6 +146,9 @@ public sealed partial class DiskPage : Page
         }
     }
 
+    private void OnRevealDuplicate(object sender, RoutedEventArgs e) =>
+        ViewModel.Duplicates.RevealCommand.Execute((sender as FrameworkElement)?.Tag as DuplicateFileViewModel);
+
     private async void OnChooseDuplicatesFolder(object sender, RoutedEventArgs e)
     {
         if (await PickFolderAsync() is { } path)
@@ -189,9 +193,42 @@ public sealed partial class DiskPage : Page
         [FileFamily.Document] = Windows.UI.Color.FromArgb(255, 0x4F, 0x8F, 0xE0),
         [FileFamily.Program] = Windows.UI.Color.FromArgb(255, 0x3B, 0xB8, 0xC4),
         [FileFamily.DiskImage] = Windows.UI.Color.FromArgb(255, 0xD8, 0x6B, 0xA8),
-        [FileFamily.System] = Windows.UI.Color.FromArgb(255, 0x8A, 0x8F, 0x98),
-        [FileFamily.Other] = Windows.UI.Color.FromArgb(255, 0xA8, 0xA8, 0xA8),
+        [FileFamily.System] = Windows.UI.Color.FromArgb(255, 0x7A, 0x86, 0xB8),
+        [FileFamily.Other] = Windows.UI.Color.FromArgb(255, 0xB4, 0xB4, 0xB4),
     };
+
+    private static readonly (FileFamily Family, string Label)[] LegendLabels =
+    [
+        (FileFamily.Video, "Video"),
+        (FileFamily.Image, "Image"),
+        (FileFamily.Audio, "Audio"),
+        (FileFamily.Archive, "Archive"),
+        (FileFamily.Document, "Document"),
+        (FileFamily.Program, "Program"),
+        (FileFamily.DiskImage, "Disk image"),
+        (FileFamily.System, "App/game data"),
+        (FileFamily.Other, "Other"),
+    ];
+
+    private static Windows.UI.Color FolderColor(int depth) => Windows.UI.Color.FromArgb((byte)(20 + (depth * 12)), 0x80, 0x80, 0x80);
+
+    private void BuildLegend()
+    {
+        TreemapLegend.Children.Clear();
+        TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(2)), "Folder"));
+        foreach (var (family, label) in LegendLabels)
+        {
+            TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FamilyColors[family]), label));
+        }
+    }
+
+    private static StackPanel LegendItem(Microsoft.UI.Xaml.Media.Brush brush, string label)
+    {
+        var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        item.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle { Width = 12, Height = 12, Fill = brush, VerticalAlignment = VerticalAlignment.Center });
+        item.Children.Add(new TextBlock { Text = label, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], VerticalAlignment = VerticalAlignment.Center });
+        return item;
+    }
 
     /// <summary>Called by the view model owner when the tree changed (scan, deletion).</summary>
     public void DrawTreemap()
@@ -210,7 +247,7 @@ public sealed partial class DiskPage : Page
             {
                 Width = tile.Width,
                 Height = tile.Height,
-                Fill = isFolder ? new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb((byte)(20 + (tile.Depth * 12)), 0x80, 0x80, 0x80)) : brushes[tile.Family],
+                Fill = isFolder ? new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(tile.Depth)) : brushes[tile.Family],
                 Stroke = folderStroke,
                 StrokeThickness = isFolder ? 1 : 0.5,
                 IsHitTestVisible = false,

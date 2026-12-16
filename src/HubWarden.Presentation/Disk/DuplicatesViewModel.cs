@@ -70,6 +70,7 @@ public sealed class DuplicatesViewModel : ObservableObject
         KeepNewestCommand = new RelayCommand(() => MarkAllBut(oldest: false));
         ClearMarksCommand = new RelayCommand(() => ForEachFile(f => f.IsMarked = false));
         RecycleMarkedCommand = new AsyncRelayCommand(RecycleMarkedAsync);
+        RevealCommand = new RelayCommand<DuplicateFileViewModel>(Reveal);
     }
 
     public ObservableCollection<DuplicateGroupViewModel> Groups { get; } = [];
@@ -86,6 +87,9 @@ public sealed class DuplicatesViewModel : ObservableObject
     public ICommand ClearMarksCommand { get; }
 
     public IAsyncRelayCommand RecycleMarkedCommand { get; }
+
+    /// <summary>Opens File Explorer on a copy, to check it before deciding.</summary>
+    public IRelayCommand<DuplicateFileViewModel> RevealCommand { get; }
 
     /// <summary>Asked with (number of files, bytes) before moving marked copies to the Recycle Bin.</summary>
     public Func<int, long, Task<bool>>? ConfirmAsync { get; set; }
@@ -196,6 +200,23 @@ public sealed class DuplicatesViewModel : ObservableObject
         {
             IsBusy = false;
             IsIndeterminate = false;
+        }
+    }
+
+    private void Reveal(DuplicateFileViewModel? file)
+    {
+        if (file is null || _shell is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _shell.Reveal(file.Path);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
+        {
+            Status = $"Could not open File Explorer: {ex.Message}";
         }
     }
 

@@ -181,13 +181,16 @@
                   PointerExited="OnTreemapPointerExited"
                   Tapped="OnTreemapTapped" />
             </Border>
-            <TextBlock
-                x:Name="TreemapInfo"
-                Grid.Row="1"
-                Text="Hover the map to see a path, click to find it in the list."
-                Style="{StaticResource CaptionTextBlockStyle}"
-                TextTrimming="CharacterEllipsis"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <StackPanel Grid.Row="1" Spacing="4">
+              <!-- Legend: filled in code-behind from the same color table as the map. -->
+              <StackPanel x:Name="TreemapLegend" Orientation="Horizontal" Spacing="16" />
+              <TextBlock
+                  x:Name="TreemapInfo"
+                  Text="Hover the map to see a path, click to find it in the list."
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  TextTrimming="CharacterEllipsis"
+                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
           </Grid>
           </Grid>
         </Grid>
@@ -243,6 +246,7 @@
                               <ColumnDefinition Width="Auto" />
                               <ColumnDefinition Width="*" />
                               <ColumnDefinition Width="130" />
+                              <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <CheckBox
                                 MinWidth="0"
@@ -252,6 +256,15 @@
                                 AutomationProperties.Name="Move this copy to the Recycle Bin" />
                             <TextBlock Grid.Column="1" Text="{x:Bind Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
                             <TextBlock Grid.Column="2" Text="{x:Bind ModifiedText}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Button
+                                Grid.Column="3"
+                                Padding="6,4"
+                                Tag="{x:Bind}"
+                                Click="OnRevealDuplicate"
+                                ToolTipService.ToolTip="Show in File Explorer"
+                                AutomationProperties.Name="Show in File Explorer">
+                              <FontIcon Glyph="&#xE838;" FontSize="14" />
+                            </Button>
                           </Grid>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>

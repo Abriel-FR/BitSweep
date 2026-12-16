@@ -10,9 +10,9 @@ public class DuplicatesViewModelTests
     {
         public List<string> Recycled { get; } = [];
 
-        public void Reveal(string path)
-        {
-        }
+        public List<string> Revealed { get; } = [];
+
+        public void Reveal(string path) => Revealed.Add(path);
 
         public RecycleResult MoveToRecycleBin(string path)
         {
@@ -90,5 +90,16 @@ public class DuplicatesViewModelTests
 
         Assert.Empty(shell.Recycled);
         Assert.False(vm.Groups[0].Files[2].IsMarked);
+    }
+
+    [Fact]
+    public async Task A_copy_can_be_shown_in_explorer_before_deciding()
+    {
+        var (vm, shell) = await LoadedAsync();
+
+        vm.RevealCommand.Execute(vm.Groups[0].Files[1]);
+
+        Assert.Equal([@"D:\b\photo.jpg"], shell.Revealed);
+        Assert.Empty(shell.Recycled);
     }
 }

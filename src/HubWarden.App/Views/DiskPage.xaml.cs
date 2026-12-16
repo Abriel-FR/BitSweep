@@ -48,6 +48,11 @@ public sealed partial class DiskPage : Page
             DrawTreemap();
         }
 
+        if (e.PropertyName == nameof(DiskViewModel.SelectedRow))
+        {
+            UpdateHighlight();
+        }
+
         if (e.PropertyName == nameof(DiskViewModel.SelectedRow) && !ReferenceEquals(RowList.SelectedItem, ViewModel.SelectedRow))
         {
             RowList.SelectedItem = ViewModel.SelectedRow;
@@ -257,6 +262,25 @@ public sealed partial class DiskPage : Page
             Canvas.SetTop(rect, tile.Y);
             TreemapCanvas.Children.Add(rect);
         }
+
+        UpdateHighlight();
+    }
+
+    // Selected line of the tree shown on the map. An item too small to be drawn
+    // highlights its closest drawn parent folder.
+    private void UpdateHighlight()
+    {
+        if (TreemapLayout.FindTile(_tiles, ViewModel?.SelectedRow?.Node) is not { } tile)
+        {
+            TreemapHighlight.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        TreemapHighlight.Width = Math.Max(tile.Width, 6);
+        TreemapHighlight.Height = Math.Max(tile.Height, 6);
+        Canvas.SetLeft(TreemapHighlight, tile.X);
+        Canvas.SetTop(TreemapHighlight, tile.Y);
+        TreemapHighlight.Visibility = Visibility.Visible;
     }
 
     private void OnTreemapSizeChanged(object sender, SizeChangedEventArgs e) => DrawTreemap();

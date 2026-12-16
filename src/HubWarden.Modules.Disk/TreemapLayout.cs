@@ -25,6 +25,27 @@ public static class TreemapLayout
         return tiles;
     }
 
+    /// <summary>
+    /// Tile that shows <paramref name="node"/>, or the tile of its closest drawn parent when the item
+    /// is too small to be drawn. Null when nothing of its branch is on the map.
+    /// </summary>
+    public static TreemapTile? FindTile(IReadOnlyList<TreemapTile> tiles, DiskNode? node)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        for (var n = node; n is not null; n = n.Parent)
+        {
+            foreach (var t in tiles)
+            {
+                if (ReferenceEquals(t.Node, n))
+                {
+                    return t;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The deepest tile under a point (the one drawn on top), or null.</summary>
     public static TreemapTile? HitTest(IReadOnlyList<TreemapTile> tiles, double x, double y)
     {

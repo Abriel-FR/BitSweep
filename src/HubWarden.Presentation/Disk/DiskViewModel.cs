@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using HubWarden.Core.Files;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Disk;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -24,9 +25,11 @@ public sealed class DiskViewModel : ObservableObject
     private bool _sortDescending = true;
     private DiskRowViewModel? _selectedRow;
     private readonly HashSet<DiskNode> _expanded = [];
+    private readonly IShellFileService? _shell;
+    private readonly ProtectedPaths _protected;
 
-    public DiskViewModel(DiskModule module)
-        : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync)
+    public DiskViewModel(DiskModule module, IShellFileService shell)
+        : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync, shell, ProtectedPaths.ForCurrentUser())
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
@@ -35,10 +38,16 @@ public sealed class DiskViewModel : ObservableObject
 
     public DiskViewModel(
         Func<IReadOnlyList<DriveSummary>> listDrives,
-        Func<string, long?, IProgress<ScanProgress>?, CancellationToken, Task<DiskNode>> scan)
+        Func<string, long?, IProgress<ScanProgress>?, CancellationToken, Task<DiskNode>> scan,
+        IShellFileService? shell = null,
+        ProtectedPaths? protectedPaths = null)
     {
         _listDrives = listDrives;
         _scan = scan;
+        _shell = shell;
+        _protected = protectedPaths ?? new ProtectedPaths([], []);
+        RevealCommand = new RelayCommand<DiskRowViewModel>(Reveal);
+        RecycleCommand = new AsyncRelayCommand<DiskRowViewModel>(RecycleAsync);
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => ScanTarget is not null);
         CancelCommand = ScanCommand.CreateCancelCommand();
         RefreshDrivesCommand = new RelayCommand(RefreshDrives);
@@ -78,6 +87,23 @@ public sealed class DiskViewModel : ObservableObject
     {
         get => _sortDescending;
         private set => SetProperty(ref _sortDescending, value);
+    }
+
+    public IRelayCommand<DiskRowViewModel> RevealCommand { get; }
+
+    public IAsyncRelayCommand<DiskRowViewModel> RecycleCommand { get; }
+
+    /// <summary>Asked before sending an item to the Recycle Bin; set by the view (dialog). No answer = no deletion.</summary>
+    public Func<DiskRowViewModel, Task<bool>>? ConfirmRecycleAsync { get; set; }
+
+    /// <summary>Raised when items were removed from the tree (the treemap must be redrawn).</summary>
+    public event EventHandler? TreeChanged;
+
+    /// <summary>Why this line cannot be sent to the Recycle Bin, or null if it can.</summary>
+    public string? ProtectionReason(DiskRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Node.IsVirtual ? "This line is not a real file." : _protected.Reason(row.FullPath);
     }
 
     public DiskRowViewModel? SelectedRow
@@ -308,6 +334,57 @@ public sealed class DiskViewModel : ObservableObject
         foreach (var child in Sorted(row.Node.Children))
         {
             Rows.Insert(insertAt++, new DiskRowViewModel(child, row.Depth + 1));
+        }
+    }
+
+    private void Reveal(DiskRowViewModel? row)
+    {
+        if (row is null || row.Node.IsVirtual || _shell is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _shell.Reveal(row.FullPath);
+        }
+#pragma warning disable CA1031 // Shown to the user.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Status = $"Could not open File Explorer: {ex.Message}";
+        }
+    }
+
+    private async Task RecycleAsync(DiskRowViewModel? row)
+    {
+        if (row is null || _shell is null)
+        {
+            return;
+        }
+
+        if (ProtectionReason(row) is { } reason)
+        {
+            Status = $"{row.Name}: {reason}";
+            return;
+        }
+
+        // Moving user files to the Recycle Bin is undoable from the Recycle Bin itself,
+        // so no restore point here (it would not cover personal files anyway).
+        if (ConfirmRecycleAsync is null || !await ConfirmRecycleAsync(row))
+        {
+            return;
+        }
+
+        var result = _shell.MoveToRecycleBin(row.FullPath);
+        Status = $"{row.Name}: {result.Message}";
+        if (result.Outcome is RecycleOutcome.Recycled or RecycleOutcome.NotFound)
+        {
+            _expanded.Remove(row.Node);
+            row.Node.Detach();
+            SelectedRow = null;
+            Rebuild();
+            TreeChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 

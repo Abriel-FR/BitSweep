@@ -1,3 +1,4 @@
+using HubWarden.Core.Files;
 using HubWarden.Modules.Disk;
 using HubWarden.Presentation.Disk;
 
@@ -121,5 +122,83 @@ public class DiskTreeTests
 
         Assert.Equal(["a", "b", "c.bin"], vm.Rows.Select(r => r.Name));
         Assert.Same(c, vm.SelectedRow?.Node);
+    }
+}
+
+public class DiskRecycleTests
+{
+    private sealed class FakeShell(RecycleOutcome outcome) : HubWarden.Core.Files.IShellFileService
+    {
+        public List<string> Recycled { get; } = [];
+
+        public void Reveal(string path)
+        {
+        }
+
+        public HubWarden.Core.Files.RecycleResult MoveToRecycleBin(string path)
+        {
+            Recycled.Add(path);
+            return new(outcome, outcome.ToString());
+        }
+    }
+
+    private static async Task<(DiskViewModel Vm, FakeShell Shell)> ScannedAsync(TempTree t, RecycleOutcome outcome, ProtectedPaths? rules = null)
+    {
+        var shell = new FakeShell(outcome);
+        var drive = new DriveSummary(t.Root, "", "", 0, 0, true);
+        var vm = new DiskViewModel(() => [drive], (path, _, p, ct) => DiskScanner.ScanAsync(path, null, p, ct), shell, rules);
+        await vm.ScanCommand.ExecuteAsync(null);
+        return (vm, shell);
+    }
+
+    [Fact]
+    public async Task Confirmed_recycle_removes_the_item_and_updates_totals()
+    {
+        using var t = new TempTree();
+        t.File("a/big.bin", 100);
+        t.File("a/small.bin", 10);
+        var (vm, shell) = await ScannedAsync(t, RecycleOutcome.Recycled);
+        var changed = false;
+        vm.TreeChanged += (_, _) => changed = true;
+        vm.ConfirmRecycleAsync = _ => Task.FromResult(true);
+        vm.ToggleCommand.Execute(vm.Rows[0]);
+
+        await vm.RecycleCommand.ExecuteAsync(vm.Rows.Single(r => r.Name == "big.bin"));
+
+        Assert.Equal([Path.Join(t.Root, "a", "big.bin")], shell.Recycled);
+        Assert.Equal(10, vm.Root!.Size);
+        Assert.Equal(["a", "small.bin"], vm.Rows.Select(r => r.Name));
+        Assert.True(changed);
+    }
+
+    [Fact]
+    public async Task Nothing_happens_without_confirmation_or_when_cancelled_in_windows()
+    {
+        using var t = new TempTree();
+        t.File("a.bin", 100);
+        var (vm, shell) = await ScannedAsync(t, RecycleOutcome.Cancelled);
+
+        await vm.RecycleCommand.ExecuteAsync(vm.Rows[0]); // no confirmation handler
+        Assert.Empty(shell.Recycled);
+
+        vm.ConfirmRecycleAsync = _ => Task.FromResult(true);
+        await vm.RecycleCommand.ExecuteAsync(vm.Rows[0]);
+        Assert.Single(shell.Recycled);
+        Assert.Equal(100, vm.Root!.Size);
+    }
+
+    [Fact]
+    public async Task Protected_items_are_never_sent()
+    {
+        using var t = new TempTree();
+        t.File("keep/a.bin", 100);
+        var rules = new ProtectedPaths([Path.Join(t.Root, "keep")], []);
+        var (vm, shell) = await ScannedAsync(t, RecycleOutcome.Recycled, rules);
+        vm.ConfirmRecycleAsync = _ => Task.FromResult(true);
+
+        Assert.NotNull(vm.ProtectionReason(vm.Rows[0]));
+        await vm.RecycleCommand.ExecuteAsync(vm.Rows[0]);
+
+        Assert.Empty(shell.Recycled);
     }
 }

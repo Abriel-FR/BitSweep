@@ -118,7 +118,7 @@
           DoubleTapped="OnRowDoubleTapped">
         <ListView.ItemTemplate>
           <DataTemplate x:DataType="vm:DiskRowViewModel">
-            <Grid ColumnSpacing="12" Padding="0,4">
+            <Grid ColumnSpacing="12" Padding="0,4" Background="Transparent" ContextRequested="OnRowContextRequested">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="90" />

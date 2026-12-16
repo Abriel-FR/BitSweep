@@ -1,5 +1,6 @@
 using HubWarden.Core.Elevation;
 using HubWarden.Core.Files;
+using HubWarden.Core.Health;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Core.Restore;
@@ -12,6 +13,7 @@ using HubWarden.Presentation;
 using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Disk;
 using HubWarden.Presentation.Drivers;
+using HubWarden.Presentation.Home;
 using HubWarden.Presentation.Registry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -59,6 +61,7 @@ public partial class App : Application
         services.AddSingleton<IElevationService, ElevationService>();
         services.AddSingleton<IRestorePointService, RestorePointService>();
         services.AddSingleton<IShellFileService, ShellFileService>();
+        services.AddSingleton<ISystemInfo, SystemInfo>();
 
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<SettingsViewModel>();
@@ -66,6 +69,7 @@ public partial class App : Application
         services.AddSingleton<DriversViewModel>();
         services.AddSingleton<VulnerabilitiesViewModel>();
         services.AddSingleton<RegistryViewModel>();
+        services.AddSingleton<HomeViewModel>();
         services.AddSingleton<MainWindow>();
         return services.BuildServiceProvider();
     }

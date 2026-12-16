@@ -1,0 +1,126 @@
+using HubWarden.Core.Health;
+using HubWarden.Modules.Cve;
+using HubWarden.Modules.Cve.Data;
+using HubWarden.Presentation.Home;
+
+namespace HubWarden.Tests.Home;
+
+public sealed class HomeViewModelTests : IDisposable
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 17, 8, 0, 0, TimeSpan.Zero);
+    private readonly string _cache = Path.Join(Path.GetTempPath(), $"hw-health-{Guid.NewGuid():N}.json");
+
+    public void Dispose() => File.Delete(_cache);
+
+    private sealed class FakeSystem : ISystemInfo
+    {
+        public MachineInfo ReadMachine() => new("DESKTOP-1", "Windows 11 Pro 24H2", "Ryzen 7", "RTX 4070", 34359738368, [new DiskSpace(@"C:\", 500_000_000_000, 200_000_000_000)]);
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private static HomeChecks Checks(Action? onDisk = null, bool registryFails = false) => new(
+        _ => Task.FromResult(new DriverHealth(Now, 43, 0, 2)),
+        _ => registryFails ? throw new UnauthorizedAccessException() : Task.FromResult(new RegistryHealth(Now, 12, 1, 0)),
+        _ => Task.FromResult(new VulnerabilityHealth(Now, Now, 2, 1, 3, [new FlawItem("7-Zip", "CVE-2026-1", "CRITICAL", "Code execution", false)])),
+        (_, _) =>
+        {
+            onDisk?.Invoke();
+            return Task.FromResult(new DiskHealth(Now, @"C:\", 300_000_000_000, 500_000_000_000, [new FolderSize(@"C:\Users", 120_000_000_000)]));
+        });
+
+    [Fact]
+    public async Task The_first_opening_runs_every_check_and_saves_the_cache()
+    {
+        var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache);
+
+        await vm.EnsureLoadedAsync();
+
+        Assert.Equal("DESKTOP-1 · Windows 11 Pro 24H2 · Last check just now", vm.Subtitle);
+        Assert.Equal("32 GB", vm.Memory);
+        Assert.Equal("43", vm.DriverCount);
+        Assert.Equal("12", vm.RegistrySafe);
+        Assert.Equal("Actively exploited flaw", vm.VulnerabilityState);
+        Assert.Equal("Critical", vm.VulnerabilityKind);
+        Assert.Equal("Users", Assert.Single(vm.TopFolders).Name);
+        Assert.Equal("Critical", Assert.Single(vm.LatestFlaws).Kind);
+        Assert.True(File.Exists(_cache));
+        Assert.Equal(43, HealthStore.Load(_cache).Drivers?.Total);
+    }
+
+    [Fact]
+    public async Task A_cached_page_opens_without_running_checks()
+    {
+        HealthStore.Save(_cache, new HealthSnapshot(Drivers: new DriverHealth(Now.AddDays(-3), 40, 1, 0)));
+        var diskRuns = 0;
+        var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(() => diskRuns++), _cache);
+
+        await vm.EnsureLoadedAsync();
+
+        Assert.Equal(0, diskRuns);
+        Assert.Equal("40", vm.DriverCount);
+        Assert.Equal("Device problem", vm.DriverState);
+        Assert.Contains("3 days ago", vm.Subtitle, StringComparison.Ordinal);
+        Assert.Equal("Not checked yet", vm.RegistryState);
+    }
+
+    [Fact]
+    public async Task A_failing_check_keeps_its_previous_result_and_the_others_run()
+    {
+        HealthStore.Save(_cache, new HealthSnapshot(Registry: new RegistryHealth(Now.AddDays(-1), 5, 0, 0)));
+        var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(registryFails: true), _cache);
+        await vm.EnsureLoadedAsync();
+
+        await vm.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal("5", vm.RegistrySafe);
+        Assert.Equal("43", vm.DriverCount);
+        Assert.False(vm.IsRefreshing);
+    }
+
+    [Fact]
+    public void A_damaged_cache_means_no_results()
+    {
+        File.WriteAllText(_cache, "{ not json");
+        Assert.Null(HealthStore.Load(_cache).Drivers);
+    }
+
+    [Fact]
+    public void Vulnerability_summary_counts_sure_matches_and_skips_dismissed_flaws()
+    {
+        static CveSummary Cve(string id, double score, bool kev) => new(id, Now, score, score >= 9 ? "CRITICAL" : "HIGH", "x", kev, false);
+        var zip = new InstalledSoftware("7-Zip", "Igor Pavlov", "23.01", null, InstallScope.Machine);
+        var tool = new InstalledSoftware("Tool", "Vendor", "1.0", null, InstallScope.Machine);
+        var photos = new InstalledSoftware("Photos", "Microsoft", "1.0", null, InstallScope.Machine);
+        var dismissed = DismissedFlaws.InMemory();
+        dismissed.Dismiss("Photos", ["CVE-3"]);
+        SoftwareMatch[] matches =
+        [
+            new(zip, MatchConfidence.High, [Cve("CVE-1", 7.5, false), Cve("CVE-2", 9.8, true)]),
+            new(tool, MatchConfidence.Medium, [Cve("CVE-4", 5, false)]),
+            new(photos, MatchConfidence.High, [Cve("CVE-3", 8, false)]),
+        ];
+
+        var health = HomeSources.Summarize(Now, Now, matches, dismissed);
+
+        Assert.Equal(1, health.Programs);
+        Assert.Equal(1, health.Exploited);
+        Assert.Equal(1, health.ToCheck);
+        Assert.Equal(["CVE-2", "CVE-1"], health.Latest.Select(f => f.CveId));
+    }
+
+    [Fact]
+    public async Task Tab_links_go_through_the_window()
+    {
+        string? opened = null;
+        var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache) { Navigate = id => opened = id };
+        await vm.EnsureLoadedAsync();
+
+        vm.OpenTabCommand.Execute("registry");
+
+        Assert.Equal("registry", opened);
+    }
+}

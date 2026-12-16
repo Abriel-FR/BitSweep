@@ -1,0 +1,362 @@
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using HubWarden.Core.Health;
+using HubWarden.Core.Logging;
+using HubWarden.Core.Modules;
+using HubWarden.Modules.Disk;
+
+namespace HubWarden.Presentation.Home;
+
+/// <summary>Functions behind each home card, injectable for tests.</summary>
+public sealed record HomeChecks(
+    Func<CancellationToken, Task<DriverHealth>> Drivers,
+    Func<CancellationToken, Task<RegistryHealth>> Registry,
+    Func<CancellationToken, Task<VulnerabilityHealth>> Vulnerabilities,
+    Func<IProgress<ScanProgress>?, CancellationToken, Task<DiskHealth>> Disk);
+
+/// <summary>
+/// Home page: machine summary and the last result of each tab, kept in a local cache so the page opens instantly.
+/// "Refresh" runs every check again on this PC only (no network).
+/// </summary>
+public sealed class HomeViewModel : ObservableObject
+{
+    private readonly ISystemInfo _system;
+    private readonly HomeChecks _checks;
+    private readonly string _cachePath;
+    private readonly TimeProvider _clock;
+    private HealthSnapshot _snapshot = new();
+    private MachineInfo? _machine;
+    private bool _isRefreshing;
+    private string _status = string.Empty;
+    private bool _isLoaded;
+
+    public HomeViewModel(ISystemInfo system, TimeProvider clock)
+        : this(
+            system,
+            clock,
+            new HomeChecks(
+                ct => HomeSources.ReadDriversAsync(clock, ct),
+                ct => HomeSources.ReadRegistryAsync(clock, ct),
+                ct => HomeSources.ReadVulnerabilitiesAsync(clock, ct),
+                (p, ct) => HomeSources.ReadDiskAsync(clock, p, ct)),
+            HealthStore.DefaultPath)
+    {
+    }
+
+    public HomeViewModel(ISystemInfo system, TimeProvider clock, HomeChecks checks, string cachePath)
+    {
+        _system = system;
+        _clock = clock;
+        _checks = checks;
+        _cachePath = cachePath;
+        RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsRefreshing);
+        OpenTabCommand = new RelayCommand<string>(id =>
+        {
+            if (id is not null)
+            {
+                Navigate?.Invoke(id);
+            }
+        });
+    }
+
+    /// <summary>Runs every local check again (about a minute because of the disk).</summary>
+    public IAsyncRelayCommand RefreshCommand { get; }
+
+    /// <summary>Opens a tab by id ("disk", "drivers", "cve", "registry"); wired by the window.</summary>
+    public IRelayCommand<string> OpenTabCommand { get; }
+
+    public Action<string>? Navigate { get; set; }
+
+    public HealthSnapshot Snapshot
+    {
+        get => _snapshot;
+        private set
+        {
+            _snapshot = value;
+            OnPropertyChanged(string.Empty); // every card reads from it
+        }
+    }
+
+    public bool IsRefreshing
+    {
+        get => _isRefreshing;
+        private set
+        {
+            if (SetProperty(ref _isRefreshing, value))
+            {
+                RefreshCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public string Status
+    {
+        get => _status;
+        private set => SetProperty(ref _status, value);
+    }
+
+    // ---- Header and machine card ----
+
+    public string Subtitle
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (_machine is not null)
+            {
+                parts.Add(_machine.ComputerName);
+                parts.Add(_machine.OperatingSystem);
+            }
+
+            parts.Add(LastCheck is { } last ? $"Last check {Ago(last)}" : "Not checked yet");
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public string Processor => _machine?.Processor ?? "…";
+
+    public string Graphics => _machine?.Graphics ?? "…";
+
+    public string Memory => _machine is null ? "…" : $"{Math.Round(_machine.MemoryBytes / 1073741824.0):0} GB";
+
+    public string DisksTitle => _machine is null ? "…"
+        : $"{_machine.Disks.Count} {(_machine.Disks.Count == 1 ? "drive" : "drives")} · {ByteSize.Format(_machine.Disks.Sum(d => d.TotalBytes))}";
+
+    public string DisksDetail => _machine is null ? string.Empty
+        : string.Join("  ", _machine.Disks.Select(d => $"{d.Root.TrimEnd('\\')} {d.UsedRatio:P0} full"));
+
+    // ---- Disk card ----
+
+    public bool HasDisk => Snapshot.Disk is not null;
+
+    public string DiskUsed => Snapshot.Disk is { } d ? $"{ByteSize.Format(d.UsedBytes)} / {ByteSize.Format(d.TotalBytes)}" : "–";
+
+    public string DiskRoot => Snapshot.Disk?.Root.TrimEnd('\\') ?? "C:";
+
+    public string DiskUsedLabel => $"{DiskRoot} used";
+
+    public string DiskState => Snapshot.Disk is null ? "Not checked yet" : Snapshot.Disk.UsedRatio >= 0.9 ? "Almost full" : "OK";
+
+    public string DiskKind => Snapshot.Disk is null ? "Neutral" : Snapshot.Disk.UsedRatio >= 0.9 ? "Warning" : "Good";
+
+    public IReadOnlyList<FolderRow> TopFolders
+    {
+        get
+        {
+            var folders = Snapshot.Disk?.TopFolders ?? [];
+            var max = folders.Count == 0 ? 1 : Math.Max(1, folders.Max(f => f.Bytes));
+            return folders.Select(f => new FolderRow(f.Path, ByteSize.Format(f.Bytes), 100.0 * f.Bytes / max)).ToList();
+        }
+    }
+
+    // ---- Drivers card ----
+
+    public string DriverCount => Snapshot.Drivers?.Total.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public string DriverProblems => Snapshot.Drivers?.Problems.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public string DriverOld => Snapshot.Drivers?.Old.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public string DriverState => Snapshot.Drivers is null ? "Not checked yet" : Snapshot.Drivers.Problems > 0 ? "Device problem" : "OK";
+
+    public string DriverKind => Snapshot.Drivers is null ? "Neutral" : Snapshot.Drivers.Problems > 0 ? "Warning" : "Good";
+
+    // ---- Vulnerabilities card ----
+
+    public bool HasVulnerabilityDatabase => Snapshot.Vulnerabilities?.DatabaseDate is not null;
+
+    public string VulnerablePrograms => HasVulnerabilityDatabase ? Snapshot.Vulnerabilities!.Programs.ToString(CultureInfo.CurrentCulture) : "–";
+
+    public string ExploitedPrograms => HasVulnerabilityDatabase ? Snapshot.Vulnerabilities!.Exploited.ToString(CultureInfo.CurrentCulture) : "–";
+
+    public string ToCheckPrograms => HasVulnerabilityDatabase ? Snapshot.Vulnerabilities!.ToCheck.ToString(CultureInfo.CurrentCulture) : "–";
+
+    public string VulnerabilityState => Snapshot.Vulnerabilities switch
+    {
+        null => "Not checked yet",
+        { DatabaseDate: null } => "Database not downloaded",
+        { Exploited: > 0 } => "Actively exploited flaw",
+        { Programs: > 0 } => "Updates needed",
+        _ => "No known flaw",
+    };
+
+    public string VulnerabilityKind => Snapshot.Vulnerabilities switch
+    {
+        null or { DatabaseDate: null } => "Neutral",
+        { Exploited: > 0 } => "Critical",
+        { Programs: > 0 } => "Warning",
+        _ => "Good",
+    };
+
+    public IReadOnlyList<FlawRow> LatestFlaws => (Snapshot.Vulnerabilities?.Latest ?? []).Select(f => new FlawRow(f)).ToList();
+
+    public bool HasLatestFlaws => LatestFlaws.Count > 0;
+
+    public string FlawsEmptyText => Snapshot.Vulnerabilities switch
+    {
+        null => "Refresh to compare your programs with the vulnerability database.",
+        { DatabaseDate: null } => "Download the vulnerability database once from the Vulnerabilities tab: only public data is downloaded.",
+        _ => "No known flaw in your programs. Well done.",
+    };
+
+    public string FlawsSource => Snapshot.Vulnerabilities?.DatabaseDate is { } date
+        ? $"NVD and CISA KEV · database of {date.ToLocalTime().ToString("d", CultureInfo.CurrentCulture)}"
+        : "NVD and CISA KEV";
+
+    // ---- Registry card ----
+
+    public string RegistrySafe => Snapshot.Registry?.Safe.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public string RegistryToCheck => Snapshot.Registry?.ToCheck.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public string RegistryState => Snapshot.Registry switch
+    {
+        null => "Not checked yet",
+        { Hijackable: > 0 } or { ToCheck: > 0 } => "To review",
+        { Safe: > 0 } => "Leftovers to clean",
+        _ => "Clean",
+    };
+
+    public string RegistryKind => Snapshot.Registry switch
+    {
+        null => "Neutral",
+        { Hijackable: > 0 } or { ToCheck: > 0 } => "Warning",
+        _ => "Good",
+    };
+
+    public DateTimeOffset? LastCheck => new[] { Snapshot.Disk?.CheckedAt, Snapshot.Drivers?.CheckedAt, Snapshot.Vulnerabilities?.CheckedAt, Snapshot.Registry?.CheckedAt }
+        .Where(d => d is not null)
+        .Max();
+
+    /// <summary>Opens the page: machine summary and cache at once; the first time ever, runs every check.</summary>
+    public async Task EnsureLoadedAsync()
+    {
+        if (_isLoaded)
+        {
+            OnPropertyChanged(nameof(Subtitle));
+            return;
+        }
+
+        _isLoaded = true;
+        try
+        {
+            _machine = await Task.Run(_system.ReadMachine).ConfigureAwait(true);
+        }
+#pragma warning disable CA1031 // A machine summary error must not stop the page.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            AppLog.Current.Error("home", "machine summary failed", e);
+        }
+
+        Snapshot = await Task.Run(() => HealthStore.Load(_cachePath)).ConfigureAwait(true);
+        if (LastCheck is null)
+        {
+            await RefreshCommand.ExecuteAsync(null).ConfigureAwait(true);
+        }
+    }
+
+    private async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        IsRefreshing = true;
+        var snapshot = Snapshot;
+        try
+        {
+            Status = "Checking drivers...";
+            snapshot = snapshot with { Drivers = await Try("drivers", () => _checks.Drivers(cancellationToken), snapshot.Drivers).ConfigureAwait(true) };
+            Snapshot = snapshot;
+
+            Status = "Checking the registry...";
+            snapshot = snapshot with { Registry = await Try("registry", () => _checks.Registry(cancellationToken), snapshot.Registry).ConfigureAwait(true) };
+            Snapshot = snapshot;
+
+            Status = "Comparing your programs with the vulnerability database...";
+            snapshot = snapshot with { Vulnerabilities = await Try("cve", () => _checks.Vulnerabilities(cancellationToken), snapshot.Vulnerabilities).ConfigureAwait(true) };
+            Snapshot = snapshot;
+
+            Status = "Measuring the largest folders (about a minute)...";
+            var progress = new Progress<ScanProgress>(p =>
+            {
+                if (IsRefreshing)
+                {
+                    Status = $"Measuring the largest folders: {p.Percent:0}%";
+                }
+            });
+            snapshot = snapshot with { Disk = await Try("disk", () => _checks.Disk(progress, cancellationToken), snapshot.Disk).ConfigureAwait(true) };
+            Snapshot = snapshot;
+        }
+        catch (OperationCanceledException)
+        {
+            // Keep what was refreshed so far.
+        }
+        finally
+        {
+            IsRefreshing = false;
+            Status = string.Empty;
+        }
+
+        try
+        {
+            HealthStore.Save(_cachePath, snapshot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Current.Error("home", "cache not saved", e);
+        }
+    }
+
+    /// <summary>One failing check keeps its previous result and does not stop the others.</summary>
+    private static async Task<T?> Try<T>(string area, Func<Task<T>> check, T? previous)
+        where T : class
+    {
+        try
+        {
+            return await check().ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Shown as "not checked" instead of crashing the page.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            AppLog.Current.Error("home", $"{area} check failed", e);
+            return previous;
+        }
+    }
+
+    private string Ago(DateTimeOffset when)
+    {
+        var span = _clock.GetUtcNow() - when;
+        return span.TotalMinutes < 1 ? "just now"
+            : span.TotalHours < 1 ? $"{(int)span.TotalMinutes} min ago"
+            : span.TotalDays < 1 ? $"today {when.ToLocalTime():HH:mm}"
+            : span.TotalDays < 2 ? "yesterday"
+            : $"{(int)span.TotalDays} days ago";
+    }
+}
+
+public sealed record FolderRow(string Path, string Size, double Percent)
+{
+    public string Name => Path.TrimEnd('\\', '/') is var trimmed && trimmed.LastIndexOfAny(['\\', '/']) is var i and >= 0 && i < trimmed.Length - 1
+        ? trimmed[(i + 1)..]
+        : Path;
+}
+
+public sealed record FlawRow(FlawItem Flaw)
+{
+    public string Program => Flaw.Program;
+
+    public string CveId => Flaw.CveId;
+
+    public string Summary => Flaw.Summary;
+
+    public string Severity => Flaw.Exploited ? "Exploited" : Flaw.Severity.Length == 0 ? "Unknown" : char.ToUpperInvariant(Flaw.Severity[0]) + Flaw.Severity[1..].ToLowerInvariant();
+
+    /// <summary>Pill colour (docs/design.md): exploited or critical red, high amber, the rest neutral.</summary>
+    public string Kind => Flaw.Exploited || Flaw.Severity.Equals("CRITICAL", StringComparison.OrdinalIgnoreCase) ? "Critical"
+        : Flaw.Severity.Equals("HIGH", StringComparison.OrdinalIgnoreCase) ? "Warning"
+        : "Neutral";
+}

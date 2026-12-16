@@ -3,6 +3,7 @@ using HubWarden.Presentation;
 using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Disk;
 using HubWarden.Presentation.Drivers;
+using HubWarden.Presentation.Home;
 using HubWarden.Presentation.Registry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
@@ -20,9 +21,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private readonly DriversViewModel _drivers;
     private readonly VulnerabilitiesViewModel _vulnerabilities;
     private readonly RegistryViewModel _registry;
+    private readonly HomeViewModel _home;
 
-    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry)
+    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry, HomeViewModel home)
     {
+        _home = home;
+        _home.Navigate = SelectTab;
         _registry = registry;
         _vulnerabilities = vulnerabilities;
         _shell = shell;
@@ -42,6 +46,14 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         AppWindow.SetIcon(Path.Join(AppContext.BaseDirectory, "Assets", "HubWarden.ico"));
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 800));
+
+        // Home ("PC health") comes first and opens at launch.
+        Nav.MenuItems.Add(new NavigationViewItem
+        {
+            Content = "Home",
+            Tag = "home",
+            Icon = new FontIcon { Glyph = "\uE80F" },
+        });
 
         foreach (var module in _shell.Modules)
         {
@@ -92,6 +104,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         }
 
         // Tabs with their own page; the others use the generic ModulePage.
+        if (args.SelectedItemContainer?.Tag is "home")
+        {
+            ContentFrame.Navigate(typeof(HomePage), _home, transition);
+            return;
+        }
+
         if (args.SelectedItemContainer?.Tag is "disk")
         {
             ContentFrame.Navigate(typeof(DiskPage), _disk, transition);
@@ -119,6 +137,16 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         if (args.SelectedItemContainer?.Tag is string id && _shell.Find(id) is { } module)
         {
             ContentFrame.Navigate(typeof(ModulePage), module, transition);
+        }
+    }
+
+    /// <summary>Selects a tab from a link (home page cards).</summary>
+    private void SelectTab(string id)
+    {
+        var item = Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => i.Tag is string tag && tag == id);
+        if (item is not null)
+        {
+            Nav.SelectedItem = item;
         }
     }
 

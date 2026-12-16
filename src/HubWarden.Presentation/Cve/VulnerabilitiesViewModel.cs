@@ -26,6 +26,9 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private readonly Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> _analyze;
     private readonly Func<string, CancellationToken, Task<ElevationResult>>? _createRestorePoint;
     private readonly Func<string, CancellationToken, Task<UpdateOutcome>>? _upgrade;
+    private readonly DismissedFlaws _dismissed;
+    private IReadOnlyList<InstalledSoftware> _software = [];
+    private IReadOnlyList<SoftwareMatch> _matches = [];
     private VulnerabilityFilter _filter;
     private string _updateMessage = string.Empty;
     private bool _updateSucceeded;
@@ -46,7 +49,8 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             (progress, ct) => module!.UpdateDatabaseAsync(progress, ct),
             CveModule.AnalyzeAsync,
             (description, ct) => restorePoints!.CreateAsync(description, ct),
-            WingetUpdater.UpgradeAsync)
+            WingetUpdater.UpgradeAsync,
+            DismissedFlaws.Load(DismissedFlaws.DefaultPath))
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
@@ -57,8 +61,12 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         Func<IProgress<(double Percent, string Status)>, CancellationToken, Task<SyncResult>> updateDatabase,
         Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> analyze,
         Func<string, CancellationToken, Task<ElevationResult>>? createRestorePoint = null,
-        Func<string, CancellationToken, Task<UpdateOutcome>>? upgrade = null)
+        Func<string, CancellationToken, Task<UpdateOutcome>>? upgrade = null,
+        DismissedFlaws? dismissed = null)
     {
+        _dismissed = dismissed ?? DismissedFlaws.InMemory();
+        DismissSelectedCommand = new RelayCommand(DismissSelected, () => SelectedRow is { IsVulnerable: true });
+        RestoreSelectedCommand = new RelayCommand(RestoreSelected, () => SelectedRow is { HasDismissed: true });
         _createRestorePoint = createRestorePoint;
         _upgrade = upgrade;
         UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => IsIdle && SelectedRow is { IsVulnerable: true });
@@ -85,6 +93,12 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
 
     /// <summary>Restore point, then "winget upgrade" for the program in the detail panel (C-04).</summary>
     public IAsyncRelayCommand UpdateSelectedCommand { get; }
+
+    /// <summary>"Not relevant for me": hides the selected program's current flaws, on this PC only.</summary>
+    public IRelayCommand DismissSelectedCommand { get; }
+
+    /// <summary>Shows the flaws the user dismissed for the selected program again.</summary>
+    public IRelayCommand RestoreSelectedCommand { get; }
 
     /// <summary>Asked before updating, with the program's name; set by the view. No answer = nothing done.</summary>
     public Func<string, Task<bool>>? ConfirmUpdateAsync { get; set; }
@@ -243,6 +257,8 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(HasNoSelection));
                 UpdateSelectedCommand.NotifyCanExecuteChanged();
+                DismissSelectedCommand.NotifyCanExecuteChanged();
+                RestoreSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -269,26 +285,13 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             timing.Details = string.Create(
                 CultureInfo.InvariantCulture,
                 $"programs={software.Count} vulnerable={matches.Count} exploited={matches.Count(m => m.IsKnownExploited)} high={matches.Count(m => m.Confidence == MatchConfidence.High)} database={database.CveCount}");
-            var selected = SelectedRow?.Software;
-            var bySoftware = matches.ToDictionary(m => m.Software);
-
-            // Most urgent first (the matcher's order), then the other programs by name.
-            _all.Clear();
-            _all.AddRange(matches.Select(m => new SoftwareRowViewModel(m.Software, m)));
-            _all.AddRange(software.Where(s => !bySoftware.ContainsKey(s)).Select(s => new SoftwareRowViewModel(s)));
+            _software = software;
+            _matches = matches;
             IsLoaded = true;
             NeedsDatabase = database.UpdatedAt is null;
             DatabaseText = Describe(database);
             OnPropertyChanged(nameof(NeedsDatabase));
-            OnPropertyChanged(nameof(SoftwareCount));
-            OnPropertyChanged(nameof(VulnerableCount));
-            OnPropertyChanged(nameof(ExploitedCount));
-            OnPropertyChanged(nameof(ToCheckCount));
-            OnPropertyChanged(nameof(HasToCheck));
-            OnPropertyChanged(nameof(HasExploited));
-            Summary = DescribeCounts();
-            ApplyFilter();
-            SelectedRow = _all.FirstOrDefault(r => r.Software == selected);
+            BuildRows();
         }
         catch (OperationCanceledException)
         {
@@ -305,6 +308,72 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             IsBusy = false;
         }
     }
+
+    private void DismissSelected()
+    {
+        if (SelectedRow is { Match: { } match } row)
+        {
+            Remember(() => _dismissed.Dismiss(row.Name, match.Cves.Select(c => c.Id)));
+            AppLog.Current.Info("cve", string.Create(CultureInfo.InvariantCulture, $"dismissed flaws={match.Cves.Count}"));
+            BuildRows();
+        }
+    }
+
+    private void RestoreSelected()
+    {
+        if (SelectedRow is { } row)
+        {
+            Remember(() => _dismissed.Restore(row.Name));
+            AppLog.Current.Info("cve", "dismissed flaws shown again");
+            BuildRows();
+        }
+    }
+
+    private void Remember(Action change)
+    {
+        try
+        {
+            change();
+            Error = string.Empty;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Applied for this session anyway; only saving failed.
+            Error = "Your choice applies until HubWarden closes: it could not be saved. " + e.Message;
+            AppLog.Current.Error("cve", "dismissed flaws not saved", e);
+        }
+    }
+
+    /// <summary>Rows from the last comparison, without the flaws the user dismissed.</summary>
+    private void BuildRows()
+    {
+        var selected = SelectedRow?.Software;
+        var rows = new List<SoftwareRowViewModel>();
+        var flagged = new HashSet<InstalledSoftware>();
+        foreach (var match in _matches)
+        {
+            var kept = match.Cves.Where(c => !_dismissed.IsDismissed(match.Software.Name, c.Id)).ToList();
+            var dismissed = match.Cves.Count - kept.Count;
+            flagged.Add(match.Software);
+            rows.Add(new SoftwareRowViewModel(match.Software, kept.Count > 0 ? match with { Cves = kept } : null, dismissed));
+        }
+
+        // Most urgent first (the matcher's order), then fully dismissed ones, then the other programs by name.
+        _all.Clear();
+        _all.AddRange(rows.Where(r => r.IsVulnerable));
+        _all.AddRange(rows.Where(r => !r.IsVulnerable));
+        _all.AddRange(_software.Where(s => !flagged.Contains(s)).Select(s => new SoftwareRowViewModel(s)));
+        OnPropertyChanged(nameof(SoftwareCount));
+        OnPropertyChanged(nameof(VulnerableCount));
+        OnPropertyChanged(nameof(ExploitedCount));
+        OnPropertyChanged(nameof(ToCheckCount));
+        OnPropertyChanged(nameof(HasToCheck));
+        OnPropertyChanged(nameof(HasExploited));
+        Summary = DescribeCounts();
+        ApplyFilter();
+        SelectedRow = _all.FirstOrDefault(r => r.Software == selected);
+    }
+
 
     private async Task CheckAsync(CancellationToken cancellationToken)
     {

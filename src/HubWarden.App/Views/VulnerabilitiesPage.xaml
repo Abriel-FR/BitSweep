@@ -320,6 +320,15 @@
                   Content="Update with winget"
                   Command="{x:Bind ViewModel.UpdateSelectedCommand}"
                   ToolTipService.ToolTip="Restore point first, then winget installs the latest version from its official catalogue." />
+              <Button
+                  HorizontalAlignment="Stretch"
+                  Content="Not relevant for me"
+                  Command="{x:Bind ViewModel.DismissSelectedCommand}"
+                  ToolTipService.ToolTip="Hides these flaws for this program, on this PC only. A new flaw shows again. You can undo it." />
+            </StackPanel>
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.SelectedRow.HasDismissed, Mode=OneWay}">
+              <TextBlock Style="{StaticResource DetailValueStyle}" FontSize="13" TextWrapping="Wrap" Text="{x:Bind ViewModel.SelectedRow.DismissedText, Mode=OneWay}" />
+              <Button Content="Show them again" Command="{x:Bind ViewModel.RestoreSelectedCommand}" />
             </StackPanel>
             <ItemsRepeater ItemsSource="{x:Bind ViewModel.SelectedRow.Cves, Mode=OneWay}">
               <ItemsRepeater.Layout>

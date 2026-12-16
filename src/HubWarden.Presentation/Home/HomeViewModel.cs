@@ -134,6 +134,8 @@ public sealed class HomeViewModel : ObservableObject
 
     public string DiskRoot => Snapshot.Disk?.Root.TrimEnd('\\') ?? "C:";
 
+    public string DiskUsedLabel => $"{DiskRoot} used";
+
     public string DiskState => Snapshot.Disk is null ? "Not checked yet" : Snapshot.Disk.UsedRatio >= 0.9 ? "Almost full" : "OK";
 
     public string DiskKind => Snapshot.Disk is null ? "Neutral" : Snapshot.Disk.UsedRatio >= 0.9 ? "Warning" : "Good";

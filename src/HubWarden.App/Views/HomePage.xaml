@@ -94,7 +94,7 @@
                 <controls:StatusPill HorizontalAlignment="Left" Text="{x:Bind ViewModel.DiskState, Mode=OneWay}" Kind="{x:Bind ViewModel.DiskKind, Mode=OneWay}" />
               </StackPanel>
                 <Grid>
-                  <TextBlock Text="{x:Bind ViewModel.DiskRoot, Mode=OneWay} used" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                  <TextBlock Text="{x:Bind ViewModel.DiskUsedLabel, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                   <TextBlock Text="{x:Bind ViewModel.DiskUsed, Mode=OneWay}" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="{ThemeResource HwTextPrimaryBrush}" />
                 </Grid>
               <HyperlinkButton Padding="0,4" Content="Free up space" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="disk" />

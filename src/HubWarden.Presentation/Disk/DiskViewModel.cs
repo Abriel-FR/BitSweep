@@ -46,6 +46,7 @@ public sealed class DiskViewModel : ObservableObject
         _scan = scan;
         _shell = shell;
         _protected = protectedPaths ?? new ProtectedPaths([], []);
+        Duplicates = new DuplicatesViewModel(DuplicateFinder.FindAsync, shell, _protected, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         RevealCommand = new RelayCommand<DiskRowViewModel>(Reveal);
         RecycleCommand = new AsyncRelayCommand<DiskRowViewModel>(RecycleAsync);
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => ScanTarget is not null);
@@ -88,6 +89,9 @@ public sealed class DiskViewModel : ObservableObject
         get => _sortDescending;
         private set => SetProperty(ref _sortDescending, value);
     }
+
+    /// <summary>"Duplicates" part of the tab.</summary>
+    public DuplicatesViewModel Duplicates { get; }
 
     public IRelayCommand<DiskRowViewModel> RevealCommand { get; }
 
@@ -348,9 +352,7 @@ public sealed class DiskViewModel : ObservableObject
         {
             _shell.Reveal(row.FullPath);
         }
-#pragma warning disable CA1031 // Shown to the user.
-        catch (Exception ex)
-#pragma warning restore CA1031
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
         {
             Status = $"Could not open File Explorer: {ex.Message}";
         }

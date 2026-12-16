@@ -21,6 +21,7 @@ public sealed class ProtectedPaths
     private readonly string[] _protectedTrees;
     private readonly string[] _protectedExact;
 
+    /// <summary>Creates rules from explicit folder lists.</summary>
     /// <param name="protectedTrees">Folders protected with everything inside (e.g. the Windows folder).</param>
     /// <param name="protectedExact">Folders protected themselves but not their content (e.g. the user profile).</param>
     public ProtectedPaths(IEnumerable<string> protectedTrees, IEnumerable<string> protectedExact)

@@ -2,25 +2,50 @@ using HubWarden.Core.Modules;
 
 namespace HubWarden.Modules.Registry;
 
-/// <summary>Find obsolete registry keys left by uninstalled software. Scan logic arrives in sprint 5.</summary>
+/// <summary>Registry security hygiene: orphan references and unusual startup hooks. Reading needs no admin rights.</summary>
 public sealed class RegistryModule(TimeProvider clock) : IFeatureModule
 {
     public string Id => "registry";
 
     public string Title => "Registry";
 
-    public string Description => "Find obsolete registry keys left by uninstalled software.";
+    public string Description => "Find registry entries that start missing files, and unusual startup hooks.";
 
     public string IconGlyph => "\uE943";
 
     public int Order => 50;
 
-    public bool RequiresElevation => true;
+    /// <summary>Every location read is readable by a standard user; only a fix goes through the elevated helper.</summary>
+    public bool RequiresElevation => false;
 
-    public Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
+    /// <summary>Reads the registry (a few seconds). Empty outside Windows.</summary>
+    public static Task<IReadOnlyList<RegistryIssue>> AnalyzeAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken) =>
+        Task.Run<IReadOnlyList<RegistryIssue>>(
+            () =>
+            {
+                if (!OperatingSystem.IsWindows())
+                {
+                    return [];
+                }
+
+                var files = new FileProbe();
+                var scanner = new RegistryScanner(new WindowsRegistryView(), files, new PathResolver(WindowsEnvironment.Read(), files));
+                return scanner.Scan(progress, cancellationToken);
+            },
+            cancellationToken);
+
+    public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new ScanProgress(100, "Not implemented yet."));
-        return Task.FromResult(ScanResult.Empty(Id, clock));
+        var issues = await AnalyzeAsync(progress, cancellationToken).ConfigureAwait(false);
+        var findings = issues
+            .Select(i => new ScanFinding(i.Name, i.Explanation, ToSeverity(i)))
+            .ToList();
+        return new ScanResult(Id, clock.GetUtcNow(), findings);
+    }
+
+    public static Severity ToSeverity(RegistryIssue issue)
+    {
+        ArgumentNullException.ThrowIfNull(issue);
+        return issue.Category == RegistryCategory.Persistence || issue.InUserWritableFolder ? Severity.Medium : Severity.Low;
     }
 }

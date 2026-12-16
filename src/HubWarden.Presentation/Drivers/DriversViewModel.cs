@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HubWarden.Core.Elevation;
+using HubWarden.Core.Logging;
 using HubWarden.Modules.Drivers;
 
 namespace HubWarden.Presentation.Drivers;
@@ -303,7 +305,13 @@ public sealed class DriversViewModel : ObservableObject
         try
         {
             Summary = "Reading drivers...";
-            var drivers = await _listDrivers(cancellationToken).ConfigureAwait(true);
+            IReadOnlyList<InstalledDriver> drivers;
+            using (var timing = AppLog.Current.Time("drivers", "read"))
+            {
+                drivers = await _listDrivers(cancellationToken).ConfigureAwait(true);
+                timing.Details = string.Create(CultureInfo.InvariantCulture, $"devices={drivers.Count}");
+            }
+
             var previousOffers = _all.Where(r => r.Offer is not null).ToDictionary(r => r.Driver.InstanceId, r => r.Offer!, StringComparer.OrdinalIgnoreCase);
             var selectedId = SelectedRow?.Driver.InstanceId;
             foreach (var old in _all)
@@ -351,6 +359,7 @@ public sealed class DriversViewModel : ObservableObject
         {
             Error = ex.Message;
             Summary = "The drivers could not be read.";
+            AppLog.Current.Error("drivers", "read failed", ex);
         }
         finally
         {
@@ -364,10 +373,12 @@ public sealed class DriversViewModel : ObservableObject
     {
         IsCheckingUpdates = true;
         Summary = $"{DriverCount} drivers · checking Windows Update (this can take a minute)...";
+        using var timing = AppLog.Current.Time("drivers", "windows update check");
         try
         {
             var offers = await _searchUpdates(cancellationToken).ConfigureAwait(true);
             var matches = DriverOfferMatcher.Match(_all.Select(r => r.Driver), offers);
+            timing.Details = string.Create(CultureInfo.InvariantCulture, $"offers={offers.Count} matched={matches.Count}");
             foreach (var row in _all)
             {
                 row.Offer = matches.GetValueOrDefault(row.Driver.InstanceId);
@@ -384,6 +395,8 @@ public sealed class DriversViewModel : ObservableObject
 #pragma warning restore CA1031
         {
             UpdateError = _describeUpdateError(ex);
+            timing.Failed = true;
+            AppLog.Current.Error("drivers", "windows update check failed", ex);
         }
         finally
         {
@@ -435,6 +448,7 @@ public sealed class DriversViewModel : ObservableObject
             _ => (InstallResultKind.Error, ElevationMessages.Describe(result.Code)),
         };
         ShowResult(kind, text);
+        AppLog.Current.Info("drivers", string.Create(CultureInfo.InvariantCulture, $"install updates={ids.Count} result={result.Code}"));
 
         // Re-read locally: installed drivers now show their new version and lose their offer.
         await RefreshAsync(checkUpdates: false, CancellationToken.None).ConfigureAwait(true);

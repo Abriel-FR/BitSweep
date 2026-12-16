@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Globalization;
 using HubWarden.Core.Elevation;
+using HubWarden.Core.Logging;
 using HubWarden.Core.Restore;
 using HubWarden.Modules.Cve;
 using HubWarden.Modules.Cve.Data;
@@ -254,9 +255,13 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         try
         {
             Summary = "Reading installed software...";
+            using var timing = AppLog.Current.Time("cve", "read and compare");
             var software = await _listSoftware(cancellationToken).ConfigureAwait(true);
             Summary = "Comparing with the vulnerability database...";
             var (database, matches) = await _analyze(software, cancellationToken).ConfigureAwait(true);
+            timing.Details = string.Create(
+                CultureInfo.InvariantCulture,
+                $"programs={software.Count} vulnerable={matches.Count} exploited={matches.Count(m => m.IsKnownExploited)} high={matches.Count(m => m.Confidence == MatchConfidence.High)} database={database.CveCount}");
             var selected = SelectedRow?.Software;
             var bySoftware = matches.ToDictionary(m => m.Software);
 
@@ -284,6 +289,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         {
             Error = e.Message;
             Summary = "The installed software could not be read.";
+            AppLog.Current.Error("cve", "read and compare failed", e);
         }
         finally
         {
@@ -302,7 +308,14 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
                 Progress = p.Percent;
                 Summary = p.Status;
             });
-            var result = await _updateDatabase(progress, cancellationToken).ConfigureAwait(true);
+            SyncResult result;
+            using (var timing = AppLog.Current.Time("cve", "database update"))
+            {
+                result = await _updateDatabase(progress, cancellationToken).ConfigureAwait(true);
+                timing.Failed = result.Error is not null;
+                timing.Details = string.Create(CultureInfo.InvariantCulture, $"cves={result.CveCount} exploited={result.KnownExploitedCount}{(result.Error is null ? string.Empty : " error=offline-or-server")}");
+            }
+
             DatabaseText = Describe(result);
             if (result.Error is { } error)
             {
@@ -348,12 +361,20 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             var restore = await _createRestorePoint($"Update {row.Name}", cancellationToken).ConfigureAwait(true);
             if (!restore.Succeeded)
             {
+                AppLog.Current.Warn("cve", $"winget update stopped: restore point {restore.Code}");
                 UpdateMessage = $"No restore point, so nothing was changed. {restore.Message ?? ElevationMessages.Describe(restore.Code)}";
                 return;
             }
 
             Summary = $"Updating {row.Name} with winget...";
-            var outcome = await _upgrade(row.Software.Name, cancellationToken).ConfigureAwait(true);
+            UpdateOutcome outcome;
+            using (var timing = AppLog.Current.Time("cve", "winget update"))
+            {
+                outcome = await _upgrade(row.Software.Name, cancellationToken).ConfigureAwait(true);
+                timing.Failed = !outcome.Succeeded;
+                timing.Details = $"outcome={outcome.Kind}";
+            }
+
             UpdateSucceeded = outcome.Succeeded;
             UpdateMessage = $"{row.Name}: {outcome.Message}";
             updated = outcome.Succeeded;

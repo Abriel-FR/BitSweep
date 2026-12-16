@@ -210,7 +210,7 @@ public static class NvdFeedReader
                 .SelectMany(n => n.CpeMatch ?? [])
                 .Where(m => m.Vulnerable)
                 .Select(m => (Match: m, Cpe: CpeName.Parse(m.Criteria)))
-                .Where(p => p.Cpe is { Part: 'a' })
+                .Where(p => p.Cpe is { Part: 'a', CanRunOnWindows: true })
                 .Select(p => new AffectedRange(
                     p.Cpe!.Vendor,
                     p.Cpe.Product,
@@ -221,6 +221,21 @@ public static class NvdFeedReader
                     p.Match.VersionEndExcluding ?? string.Empty)));
         }
 
-        return result;
+        return DropBareWildcards(result);
+    }
+
+    /// <summary>
+    /// Old NVD entries often list a bare "*" (every version, no bound) next to the real versions or range
+    /// of the same product, e.g. CVE-2012-2028 for Photoshop. When a product has a precise entry, the bare one
+    /// is noise that would flag every later release; it is kept only when it is the product's sole entry.
+    /// </summary>
+    public static List<AffectedRange> DropBareWildcards(List<AffectedRange> ranges)
+    {
+        static bool IsBare(AffectedRange r) => r.Version == "*"
+            && r.StartIncluding.Length + r.StartExcluding.Length + r.EndIncluding.Length + r.EndExcluding.Length == 0;
+        static string Key(AffectedRange r) => r.Vendor.ToUpperInvariant() + ":" + r.Product.ToUpperInvariant();
+
+        var precise = ranges.Where(r => !IsBare(r)).Select(Key).ToHashSet(StringComparer.Ordinal);
+        return [.. ranges.Where(r => !IsBare(r) || !precise.Contains(Key(r))).Distinct()];
     }
 }

@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using HubWarden.Core.Files;
+using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Disk;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -240,15 +242,18 @@ public sealed class DiskViewModel : ObservableObject
         });
 
         var started = DateTime.UtcNow;
+        using var timing = AppLog.Current.Time("disk", isDriveRoot ? "scan drive" : "scan folder");
         try
         {
             Root = await _scan(target, expected, progress, cancellationToken);
             ShowRoot();
+            timing.Details = string.Create(CultureInfo.InvariantCulture, $"files={Root.FileCount} bytes={Root.Size}");
             Status = $"{target}: {ByteSize.Format(Root.Size)} in {Root.FileCount:N0} files, scanned in {(DateTime.UtcNow - started).TotalSeconds:0} s.";
         }
         catch (OperationCanceledException)
         {
             Status = "Scan cancelled.";
+            timing.Details = "cancelled";
         }
 #pragma warning disable CA1031 // Shown to the user instead of crashing the app.
         catch (Exception ex)
@@ -256,6 +261,8 @@ public sealed class DiskViewModel : ObservableObject
         {
             HasError = true;
             Status = $"Scan failed: {ex.Message}";
+            timing.Failed = true;
+            AppLog.Current.Error("disk", "scan failed", ex);
         }
         finally
         {

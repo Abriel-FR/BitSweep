@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:HubWarden.App.Controls"
+    xmlns:local="using:HubWarden.App.Views"
     xmlns:vm="using:HubWarden.Presentation.Drivers"
     Background="Transparent">
 
@@ -66,7 +67,6 @@
         <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
         <Button
             Height="40"
-            Style="{StaticResource AccentButtonStyle}"
             Command="{x:Bind ViewModel.CheckUpdatesCommand}"
             ToolTipService.ToolTip="Windows asks Windows Update, as in Settings. HubWarden sends nothing itself.">
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -74,6 +74,12 @@
             <TextBlock Text="Check for updates" />
           </StackPanel>
         </Button>
+        <Button
+            Height="40"
+            Style="{StaticResource AccentButtonStyle}"
+            Content="{x:Bind ViewModel.InstallLabel, Mode=OneWay}"
+            Command="{x:Bind ViewModel.InstallCommand}"
+            Visibility="{x:Bind ViewModel.HasUpdates, Mode=OneWay}" />
       </StackPanel>
     </Grid>
 
@@ -91,11 +97,23 @@
         Title="Windows Update could not be checked"
         Message="{x:Bind ViewModel.UpdateError, Mode=OneWay}"
         IsOpen="{x:Bind ViewModel.HasUpdateError, Mode=OneWay}" />
+    <InfoBar
+        Grid.Row="1"
+        IsClosable="True"
+        Title="Driver updates"
+        Severity="{x:Bind local:DriversPage.ToSeverity(ViewModel.InstallResult), Mode=OneWay}"
+        Message="{x:Bind ViewModel.InstallMessage, Mode=OneWay}"
+        IsOpen="{x:Bind ViewModel.HasInstallResult, Mode=OneWay}" />
     <ProgressBar
         Grid.Row="1"
         IsIndeterminate="True"
         VerticalAlignment="Top"
         Visibility="{x:Bind ViewModel.IsCheckingUpdates, Mode=OneWay}" />
+    <ProgressBar
+        Grid.Row="1"
+        IsIndeterminate="True"
+        VerticalAlignment="Top"
+        Visibility="{x:Bind ViewModel.IsInstalling, Mode=OneWay}" />
 
     <!-- KPI cards. -->
     <Grid Grid.Row="2" ColumnSpacing="12">
@@ -182,7 +200,7 @@
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid Padding="12,6">
-            <TextBlock Text="Device · category · publisher · version · date" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            <TextBlock Margin="46,0,0,0" Text="Device · category · publisher · version · date" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
             <TextBlock Text="Status" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" HorizontalAlignment="Right" />
           </Grid>
           <InfoBar
@@ -208,14 +226,21 @@
               <DataTemplate x:DataType="vm:DriverRowViewModel">
                 <Grid ColumnSpacing="14" Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource HwCardStrokeBrush}">
                   <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="32" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <StackPanel Spacing="2">
+                  <CheckBox
+                      MinWidth="0"
+                      VerticalAlignment="Center"
+                      IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
+                      Visibility="{x:Bind HasOffer, Mode=OneWay}"
+                      AutomationProperties.Name="Include in the install" />
+                  <StackPanel Grid.Column="1" Spacing="2">
                     <TextBlock Text="{x:Bind Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
                     <TextBlock Text="{x:Bind Meta}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                   </StackPanel>
-                  <controls:StatusPill Grid.Column="1" Text="{x:Bind StatusText, Mode=OneWay}" Kind="{x:Bind StatusKind, Mode=OneWay}" />
+                  <controls:StatusPill Grid.Column="2" Text="{x:Bind StatusText, Mode=OneWay}" Kind="{x:Bind StatusKind, Mode=OneWay}" />
                 </Grid>
               </DataTemplate>
             </ListView.ItemTemplate>
@@ -244,6 +269,8 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Text="Selected" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
@@ -284,7 +311,27 @@
               <TextBlock Grid.Row="6" Style="{StaticResource DetailLabelStyle}" Text="Hardware ID" />
               <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource DetailValueStyle}" FontSize="12" Text="{x:Bind ViewModel.SelectedRow.HardwareIdText, Mode=OneWay}" />
             </Grid>
-            <Button Grid.Row="5" HorizontalAlignment="Stretch" Height="40" Content="Open Device Manager" Click="OnOpenDeviceManager" />
+            <Border
+                Grid.Row="5"
+                Padding="12"
+                CornerRadius="10"
+                Background="{ThemeResource HwCardInsetBrush}"
+                Visibility="{x:Bind ViewModel.SelectedRow.HasOffer, Mode=OneWay}">
+              <TextBlock
+                  FontSize="13"
+                  TextWrapping="Wrap"
+                  Foreground="{ThemeResource HwTextSecondaryBrush}"
+                  Text="A restore point is created before any install. If it fails, nothing is changed." />
+            </Border>
+            <Button
+                Grid.Row="6"
+                HorizontalAlignment="Stretch"
+                Height="40"
+                Style="{StaticResource AccentButtonStyle}"
+                Content="Install this update"
+                Command="{x:Bind ViewModel.InstallSelectedCommand}"
+                Visibility="{x:Bind ViewModel.SelectedRow.HasOffer, Mode=OneWay}" />
+            <Button Grid.Row="7" HorizontalAlignment="Stretch" Height="40" Content="Open Device Manager" Click="OnOpenDeviceManager" />
           </Grid>
         </Grid>
       </Border>

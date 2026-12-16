@@ -9,6 +9,12 @@ namespace HubWarden.Core.Elevation;
 public enum ElevatedCommand
 {
     CreateRestorePoint,
+
+    /// <summary>
+    /// Creates a restore point, then installs the given Windows Update driver updates (update IDs only,
+    /// see <see cref="DriverUpdateArguments"/>). Stops before installing if the restore point fails.
+    /// </summary>
+    InstallDriverUpdates,
 }
 
 /// <summary>Exit codes shared by the helper and the app.</summary>
@@ -20,6 +26,9 @@ public enum ElevationExitCode
     NotElevated = 4,
     OperationFailed = 5,
     RestoreDisabled = 6,
+    RebootRequired = 7,
+    PartiallyInstalled = 8,
+    NothingToInstall = 9,
 
     // Not returned by the helper: computed in the app.
     UserCancelled = 100,

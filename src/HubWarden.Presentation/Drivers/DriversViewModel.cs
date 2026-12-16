@@ -2,9 +2,18 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HubWarden.Core.Elevation;
 using HubWarden.Modules.Drivers;
 
 namespace HubWarden.Presentation.Drivers;
+
+public enum InstallResultKind
+{
+    None,
+    Success,
+    Warning,
+    Error,
+}
 
 public enum DriverFilter
 {
@@ -25,6 +34,10 @@ public sealed class DriversViewModel : ObservableObject
     private DateTimeOffset? _checkedAt;
     private string _updateError = string.Empty;
     private bool _isCheckingUpdates;
+    private readonly Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? _install;
+    private bool _isInstalling;
+    private string _installMessage = string.Empty;
+    private InstallResultKind _installResult;
     private readonly TimeProvider _clock;
     private readonly List<DriverRowViewModel> _all = [];
     private DriverFilter _filter = DriverFilter.All;
@@ -35,10 +48,16 @@ public sealed class DriversViewModel : ObservableObject
     private bool _isBusy;
     private bool _isLoaded;
 
-    public DriversViewModel(DriversModule module, TimeProvider clock)
-        : this(DriversModule.ListDriversAsync, DriversModule.SearchUpdatesAsync, DriversModule.DescribeUpdateError, clock)
+    public DriversViewModel(DriversModule module, TimeProvider clock, IElevationService elevation)
+        : this(
+            DriversModule.ListDriversAsync,
+            DriversModule.SearchUpdatesAsync,
+            DriversModule.DescribeUpdateError,
+            clock,
+            (ids, ct) => elevation.RunAsync(ElevatedCommand.InstallDriverUpdates, DriverUpdateArguments.Pack(ids), ct))
     {
         ArgumentNullException.ThrowIfNull(module);
+        ArgumentNullException.ThrowIfNull(elevation);
         Title = module.Title;
     }
 
@@ -46,8 +65,14 @@ public sealed class DriversViewModel : ObservableObject
         Func<CancellationToken, Task<IReadOnlyList<InstalledDriver>>> listDrivers,
         Func<CancellationToken, Task<IReadOnlyList<DriverOffer>>> searchUpdates,
         Func<Exception, string> describeUpdateError,
-        TimeProvider clock)
+        TimeProvider clock,
+        Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? install = null)
     {
+        _install = install;
+        InstallCommand = new AsyncRelayCommand(() => InstallAsync(_all.Where(r => r.IsChecked).ToList()), () => IsIdle && CheckedCount > 0);
+        InstallSelectedCommand = new AsyncRelayCommand(
+            () => InstallAsync(SelectedRow is { HasOffer: true } row ? [row] : []),
+            () => IsIdle && SelectedRow is { HasOffer: true });
         _listDrivers = listDrivers;
         _searchUpdates = searchUpdates;
         _describeUpdateError = describeUpdateError;
@@ -74,6 +99,47 @@ public sealed class DriversViewModel : ObservableObject
     /// <summary>Reads the drivers again, then lets Windows ask Windows Update. Only on the user's click.</summary>
     public IAsyncRelayCommand CheckUpdatesCommand { get; }
 
+    /// <summary>Installs every ticked update (one UAC prompt, restore point first).</summary>
+    public IAsyncRelayCommand InstallCommand { get; }
+
+    /// <summary>Installs the update of the line shown in the detail panel.</summary>
+    public IAsyncRelayCommand InstallSelectedCommand { get; }
+
+    /// <summary>Asked before installing, with the number of updates; set by the view. No answer = nothing installed.</summary>
+    public Func<int, Task<bool>>? ConfirmInstallAsync { get; set; }
+
+    public bool IsInstalling
+    {
+        get => _isInstalling;
+        private set => SetProperty(ref _isInstalling, value);
+    }
+
+    public string InstallMessage
+    {
+        get => _installMessage;
+        private set => SetProperty(ref _installMessage, value);
+    }
+
+    public InstallResultKind InstallResult
+    {
+        get => _installResult;
+        private set
+        {
+            if (SetProperty(ref _installResult, value))
+            {
+                OnPropertyChanged(nameof(HasInstallResult));
+            }
+        }
+    }
+
+    public bool HasInstallResult => InstallResult != InstallResultKind.None;
+
+    public int CheckedCount => _all.Count(r => r.IsChecked);
+
+    public string InstallLabel => CheckedCount == 1 ? "Install 1 update" : $"Install {CheckedCount} updates";
+
+    public bool HasUpdates => UpdateCount > 0;
+
     /// <summary>Takes a <see cref="DriverFilter"/> name.</summary>
     public IRelayCommand<string> FilterCommand { get; }
 
@@ -92,6 +158,8 @@ public sealed class DriversViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(IsIdle));
                 CheckUpdatesCommand.NotifyCanExecuteChanged();
+                InstallCommand.NotifyCanExecuteChanged();
+                InstallSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -191,6 +259,7 @@ public sealed class DriversViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(HasNoSelection));
+                InstallSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -240,6 +309,11 @@ public sealed class DriversViewModel : ObservableObject
             var drivers = await _listDrivers(cancellationToken).ConfigureAwait(true);
             var previousOffers = _all.Where(r => r.Offer is not null).ToDictionary(r => r.Driver.InstanceId, r => r.Offer!, StringComparer.OrdinalIgnoreCase);
             var selectedId = SelectedRow?.Driver.InstanceId;
+            foreach (var old in _all)
+            {
+                old.PropertyChanged -= OnRowChanged;
+            }
+
             _all.Clear();
             _all.AddRange(drivers
                 .Select(d => new DriverRowViewModel(d))
@@ -247,14 +321,18 @@ public sealed class DriversViewModel : ObservableObject
                 .ThenBy(r => r.Driver.Category, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase));
             _readAt = _clock.GetLocalNow();
-
-            // A plain re-read keeps what Windows Update said last time, if the driver did not change since.
             foreach (var row in _all)
             {
-                if (previousOffers.TryGetValue(row.Driver.InstanceId, out var offer) && DriverOfferMatcher.IsNewer(offer, row.Driver))
-                {
-                    row.Offer = offer;
-                }
+                row.PropertyChanged += OnRowChanged;
+            }
+
+            // A plain re-read keeps what Windows Update said last time, if the driver did not change since.
+            var kept = _all
+                .Select(r => (Row: r, Offer: previousOffers.GetValueOrDefault(r.Driver.InstanceId)))
+                .Where(p => p.Offer is not null && DriverOfferMatcher.IsNewer(p.Offer, p.Row.Driver));
+            foreach (var (row, offer) in kept)
+            {
+                row.Offer = offer;
             }
 
             IsLoaded = true;
@@ -316,10 +394,77 @@ public sealed class DriversViewModel : ObservableObject
         }
     }
 
+    private async Task InstallAsync(IReadOnlyList<DriverRowViewModel> rows)
+    {
+        var ids = rows.Select(r => r.Offer!.UpdateId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (_install is null || ids.Count == 0)
+        {
+            return;
+        }
+
+        if (ids.Count > DriverUpdateArguments.MaxUpdates)
+        {
+            ShowResult(InstallResultKind.Warning, $"Select at most {DriverUpdateArguments.MaxUpdates} updates at a time.");
+            return;
+        }
+
+        if (ConfirmInstallAsync is null || !await ConfirmInstallAsync(ids.Count).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        IsInstalling = true;
+        InstallResult = InstallResultKind.None;
+        Summary = "Creating a restore point, then installing from Windows Update (this can take several minutes)...";
+        ElevationResult result;
+        try
+        {
+            result = await _install(ids, CancellationToken.None).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsInstalling = false;
+            IsBusy = false;
+        }
+
+        var (kind, text) = result.Code switch
+        {
+            ElevationExitCode.Success => (InstallResultKind.Success, ids.Count == 1 ? "The update is installed." : $"{ids.Count} updates are installed."),
+            ElevationExitCode.RebootRequired or ElevationExitCode.PartiallyInstalled or ElevationExitCode.NothingToInstall or ElevationExitCode.UserCancelled
+                => (InstallResultKind.Warning, ElevationMessages.Describe(result.Code)),
+            ElevationExitCode.RestoreDisabled
+                => (InstallResultKind.Error, ElevationMessages.Describe(result.Code) + " Nothing was installed."),
+            _ => (InstallResultKind.Error, ElevationMessages.Describe(result.Code)),
+        };
+        ShowResult(kind, text);
+
+        // Re-read locally: installed drivers now show their new version and lose their offer.
+        await RefreshAsync(checkUpdates: false, CancellationToken.None).ConfigureAwait(true);
+    }
+
+    private void ShowResult(InstallResultKind kind, string message)
+    {
+        InstallMessage = message;
+        InstallResult = kind;
+    }
+
+    private void OnRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DriverRowViewModel.IsChecked))
+        {
+            OnPropertyChanged(nameof(CheckedCount));
+            OnPropertyChanged(nameof(InstallLabel));
+            InstallCommand.NotifyCanExecuteChanged();
+        }
+    }
+
     private void Refreshed(string? selectedId)
     {
         Summary = BuildSummary();
         OnCountsChanged();
+        InstallCommand.NotifyCanExecuteChanged();
+        InstallSelectedCommand.NotifyCanExecuteChanged();
         ApplyFilter();
         SelectedRow = Rows.FirstOrDefault(r => r.Driver.InstanceId == selectedId) ?? Rows.FirstOrDefault();
     }
@@ -358,6 +503,7 @@ public sealed class DriversViewModel : ObservableObject
         foreach (var name in new[]
         {
             nameof(DriverCount), nameof(UpToDateCount), nameof(UpdateCount), nameof(OldCount), nameof(ProblemCount), nameof(SystemCount),
+            nameof(CheckedCount), nameof(InstallLabel), nameof(HasUpdates),
             nameof(AllLabel), nameof(UpdatesLabel), nameof(OldLabel), nameof(ProblemsLabel), nameof(SystemLabel),
         })
         {

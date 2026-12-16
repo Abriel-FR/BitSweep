@@ -48,3 +48,43 @@ public class HelperArgumentsTests
         Assert.False(HelperArguments.TryParse([], out _, out _));
     }
 }
+
+public class DriverUpdateArgumentsTests
+{
+    private static string[] Ids(int count) => Enumerable.Range(0, count).Select(_ => Guid.NewGuid().ToString()).ToArray();
+
+    [Fact]
+    public void Update_ids_round_trip_through_the_helper_command_line()
+    {
+        var ids = Ids(13);
+        var arguments = DriverUpdateArguments.Pack(ids);
+        Assert.Equal(3, arguments.Count);
+
+        var line = HelperArguments.Build(ElevatedCommand.InstallDriverUpdates, arguments);
+        Assert.StartsWith("InstallDriverUpdates \"", line, StringComparison.Ordinal);
+        Assert.True(HelperArguments.TryParse(["InstallDriverUpdates", .. arguments], out var command, out var parsed));
+        Assert.Equal(ElevatedCommand.InstallDriverUpdates, command);
+        Assert.True(DriverUpdateArguments.TryUnpack(parsed, out var unpacked));
+        Assert.Equal(ids, unpacked);
+    }
+
+    [Theory]
+    [InlineData("C:\\Windows\\evil.inf")]
+    [InlineData("https://example.com/driver.cab")]
+    [InlineData("0b6f6f2e-1d3a-4c0e-9f4e-5c1b2a3d4e5f,calc.exe")]
+    [InlineData("{0b6f6f2e-1d3a-4c0e-9f4e-5c1b2a3d4e5f}")]
+    [InlineData("")]
+    public void Helper_accepts_only_bare_update_ids(string argument)
+    {
+        Assert.False(DriverUpdateArguments.TryUnpack([argument], out _));
+    }
+
+    [Fact]
+    public void Pack_refuses_empty_too_many_or_invalid_ids()
+    {
+        Assert.Throws<ArgumentException>(() => DriverUpdateArguments.Pack([]));
+        Assert.Throws<ArgumentException>(() => DriverUpdateArguments.Pack(Ids(DriverUpdateArguments.MaxUpdates + 1)));
+        Assert.Throws<ArgumentException>(() => DriverUpdateArguments.Pack(["not-a-guid"]));
+        Assert.Single(DriverUpdateArguments.Pack(Ids(DriverUpdateArguments.MaxUpdates)).Take(1));
+    }
+}

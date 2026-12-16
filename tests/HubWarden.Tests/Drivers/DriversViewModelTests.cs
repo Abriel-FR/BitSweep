@@ -60,8 +60,8 @@ public class DriversViewModelTests
     [Fact]
     public void Row_meta_joins_category_publisher_version_and_date()
     {
-        var row = new DriverRowViewModel(Driver("Audio"));
-        Assert.Equal("Sound · Realtek · 1.2.3.4 · 2021-08-12", row.Meta);
+        var row = new DriverRowViewModel(Driver("Audio"), new DateOnly(2026, 12, 16));
+        Assert.Equal("Sound · Realtek · 1.2.3.4 · 2024-08-12", row.Meta);
         Assert.Equal("Up to date", row.StatusText);
     }
 

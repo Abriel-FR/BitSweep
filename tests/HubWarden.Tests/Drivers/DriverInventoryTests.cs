@@ -6,7 +6,7 @@ namespace HubWarden.Tests.Drivers;
 public class DriverInventoryTests
 {
     internal static InstalledDriver Driver(string name, string inf = "oem12.inf", int problem = 0, string category = "Sound", string provider = "Realtek") =>
-        new($"PCI\\{name}", name, category, provider, provider, "1.2.3.4", new DateOnly(2021, 8, 12), inf, [$"PCI\\VEN_{name}"], problem);
+        new($"PCI\\{name}", name, category, provider, provider, "1.2.3.4", new DateOnly(2024, 8, 12), inf, [$"PCI\\VEN_{name}"], problem);
 
     [Fact]
     public void String_list_is_split_on_nul_characters()

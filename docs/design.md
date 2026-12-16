@@ -44,8 +44,12 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
 - Score rings: 0-69 critical, 70-84 warning, 85-100 good.
 
 ## Logo
-Shield outline in Azur, eye in Ice White (Graphite `#30343C` on light backgrounds). At 16 px the eye becomes a single dot.
-Final vector files still to be produced.
+"H-Gate" mark: an open faceted hexagon whose two inner bars form an H, with a diamond eye in the middle.
+Bars in Azur, eye in Ice White (dark) or Graphite `#30343C` (light). Logotype: Rajdhani Bold, "Hub" + "Warden" in Azur.
+- Sources in `docs/logo/`: `hubwarden-dark.svg`, `hubwarden-light.svg`, `hubwarden-mono.svg` (transparent, 64-unit grid),
+  `geometry.py` (point lists), PNG 512/1024.
+- App icon (`src/HubWarden.App/Assets/HubWarden.ico`, 16 to 256 px, and `HubWarden.png`): dark mark on a
+  Titanium Black `#17191D` rounded tile, so it reads on light and dark taskbars.
 
 ## Wording
 - English UI, plain words ("Opening a crafted archive can run code on your PC").

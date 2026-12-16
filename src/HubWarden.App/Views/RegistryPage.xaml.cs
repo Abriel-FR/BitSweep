@@ -1,3 +1,5 @@
+using System.Globalization;
+using HubWarden.Modules.Registry;
 using HubWarden.Presentation.Registry;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -20,6 +22,7 @@ public sealed partial class RegistryPage : Page
         base.OnNavigatedTo(e);
         SyncFilterButtons();
         ViewModel.ConfirmFixAsync = ConfirmFixAsync;
+        ViewModel.ConfirmRestoreAsync = ConfirmRestoreAsync;
         await ViewModel.EnsureLoadedAsync();
         RowList.SelectedItem = ViewModel.SelectedRow;
     }
@@ -27,6 +30,7 @@ public sealed partial class RegistryPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         ViewModel.ConfirmFixAsync = null;
+        ViewModel.ConfirmRestoreAsync = null;
         base.OnNavigatedFrom(e);
     }
 
@@ -55,6 +59,67 @@ public sealed partial class RegistryPage : Page
             Title = count == 1 ? "Remove 1 registry entry?" : $"Remove {count} registry entries?",
             Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = text },
             PrimaryButtonText = "Remove",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    // Backups list: pick one, then confirm. Restoring goes through the elevated helper (restore point first).
+    private async void OnBackupsClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.LoadBackups();
+        var list = new ListView
+        {
+            SelectionMode = ListViewSelectionMode.Single,
+            MaxHeight = 320,
+            ItemsSource = ViewModel.Backups
+                .Select(b => $"{b.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)} · {b.Title}")
+                .ToList(),
+        };
+        var content = new StackPanel { Spacing = 12 };
+        content.Children.Add(new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Text = ViewModel.HasBackups
+                ? "HubWarden saves a backup before each clean-up. Choose one to put its entries back."
+                : "No backup yet. HubWarden saves one automatically before each clean-up.",
+        });
+        if (ViewModel.HasBackups)
+        {
+            content.Children.Add(list);
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Registry backups",
+            Content = content,
+            PrimaryButtonText = ViewModel.HasBackups ? "Restore" : string.Empty,
+            CloseButtonText = "Close",
+            DefaultButton = ContentDialogButton.Close,
+            IsPrimaryButtonEnabled = false,
+        };
+        list.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = list.SelectedIndex >= 0;
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary && list.SelectedIndex >= 0)
+        {
+            await ViewModel.RestoreCommand.ExecuteAsync(ViewModel.Backups[list.SelectedIndex]);
+        }
+    }
+
+    private async Task<bool> ConfirmRestoreAsync(RegistryBackup backup)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Put these entries back?",
+            Content = new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                Text = $"{backup.Title}\n\nHubWarden first creates a System Restore point, then imports the backup. "
+                    + "Windows will ask for administrator permission.",
+            },
+            PrimaryButtonText = "Restore",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
         };

@@ -21,6 +21,12 @@ public enum ElevatedCommand
     /// creates a restore point (stop if it fails), saves a .reg backup in an admin-only folder, then removes them.
     /// </summary>
     CleanRegistry,
+
+    /// <summary>
+    /// Creates a restore point, then imports one registry backup made by <see cref="CleanRegistry"/>.
+    /// The only argument is the backup id (a timestamp); the helper builds the path itself and checks the file is admin-owned.
+    /// </summary>
+    RestoreRegistryBackup,
 }
 
 /// <summary>Exit codes shared by the helper and the app.</summary>

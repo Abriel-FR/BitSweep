@@ -101,4 +101,14 @@ public class DriverUpdateArgumentsTests
         Assert.Equal(["0123456789ab", "ba9876543210"], ids);
         Assert.False(RegistryFixArguments.TryUnpack([@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet"], out _));
     }
+
+    [Fact]
+    public void Restore_registry_backup_takes_only_a_timestamp_id()
+    {
+        Assert.True(HelperArguments.TryParse(["RestoreRegistryBackup", "20261216-230501"], out var command, out var args));
+        Assert.Equal(ElevatedCommand.RestoreRegistryBackup, command);
+        Assert.True(HubWarden.Modules.Registry.RegistryBackups.IsValidId(args[0]));
+        Assert.False(HubWarden.Modules.Registry.RegistryBackups.IsValidId(@"..\..\Windows\evil"));
+        Assert.False(HubWarden.Modules.Registry.RegistryBackups.IsValidId(@"C:\Users\x\evil.reg"));
+    }
 }

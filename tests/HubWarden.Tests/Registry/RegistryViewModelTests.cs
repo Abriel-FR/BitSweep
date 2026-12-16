@@ -153,4 +153,31 @@ public sealed class RegistryViewModelTests
         Assert.Equal(FixResultKind.Warning, vm.FixResult);
         Assert.Equal(1, vm.IssueCount);
     }
+
+    [Fact]
+    public async Task A_backup_is_restored_by_id_after_confirmation()
+    {
+        var backup = new RegistryBackup("20261216-230501", DateTimeOffset.UnixEpoch, "1 entry removed: OldApp", @"C:\x.reg");
+        string? restored = null;
+        var vm = new RegistryViewModel(
+            (_, _) => Task.FromResult<IReadOnlyList<RegistryIssue>>([]),
+            TimeProvider.System,
+            null,
+            () => [backup],
+            (id, _) =>
+            {
+                restored = id;
+                return Task.FromResult(new ElevationResult(ElevationExitCode.Success));
+            })
+        {
+            ConfirmRestoreAsync = _ => Task.FromResult(true),
+        };
+
+        vm.LoadBackups();
+        Assert.True(vm.HasBackups);
+        await vm.RestoreCommand.ExecuteAsync(vm.Backups[0]);
+
+        Assert.Equal("20261216-230501", restored);
+        Assert.Equal(FixResultKind.Success, vm.FixResult);
+    }
 }

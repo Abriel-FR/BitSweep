@@ -177,7 +177,6 @@ public sealed partial class DiskPage : Page
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
-    }
 
     private IReadOnlyList<TreemapTile> _tiles = [];
 

@@ -5,7 +5,7 @@ using Microsoft.Win32;
 namespace HubWarden.Platform;
 
 /// <summary>
-/// Machine summary for the home page, read from the registry and .NET only (no WMI, no admin rights, no network).
+/// Machine summary and Windows protections for the home page, read from the registry and .NET only (no WMI, no admin rights, no network).
 /// Any value that cannot be read shows as "Unknown".
 /// </summary>
 public sealed class SystemInfo : ISystemInfo
@@ -23,6 +23,8 @@ public sealed class SystemInfo : ISystemInfo
             .Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
             .Select(d => new DiskSpace(d.RootDirectory.FullName, d.TotalSize, d.TotalFreeSpace))
             .ToList());
+
+    public IReadOnlyList<SecurityCheck> ReadSecurity() => SecurityStatus.Read();
 
     private static string ReadOperatingSystem()
     {

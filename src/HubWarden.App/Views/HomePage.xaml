@@ -200,6 +200,39 @@
           </Border>
       </Grid>
 
+      <!-- Windows protections, as Windows reports them (A-04). -->
+      <Border Style="{StaticResource CardStyle}" Padding="20">
+        <StackPanel Spacing="12">
+          <Grid>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="Windows security" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="as reported by Windows on this PC" VerticalAlignment="Bottom" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            </StackPanel>
+            <HyperlinkButton HorizontalAlignment="Right" Padding="0" Content="Open Windows Security" Click="OnOpenWindowsSecurity" />
+          </Grid>
+          <ItemsControl ItemsSource="{x:Bind ViewModel.SecurityChecks, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="12" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="home:SecurityRow">
+                <Border Width="220" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
+                  <StackPanel Spacing="6">
+                    <Grid>
+                      <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,64,0" />
+                      <controls:StatusPill HorizontalAlignment="Right" Text="{x:Bind StateText}" Kind="{x:Bind Kind}" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind Detail}" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <!-- Flaws in your programs and largest folders. -->
       <Grid ColumnSpacing="16">
         <Grid.ColumnDefinitions>

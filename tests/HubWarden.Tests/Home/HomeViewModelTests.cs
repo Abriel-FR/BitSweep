@@ -15,6 +15,12 @@ public sealed class HomeViewModelTests : IDisposable
     private sealed class FakeSystem : ISystemInfo
     {
         public MachineInfo ReadMachine() => new("DESKTOP-1", "Windows 11 Pro 24H2", "Ryzen 7", "RTX 4070", 34359738368, [new DiskSpace(@"C:\", 500_000_000_000, 200_000_000_000)]);
+
+        public IReadOnlyList<SecurityCheck> ReadSecurity() =>
+        [
+            new("antivirus", "Antivirus", SecurityState.Good, "On"),
+            new("uac", "User Account Control", SecurityState.Unknown, "Not reported"),
+        ];
     }
 
     private sealed class FixedClock : TimeProvider
@@ -51,6 +57,7 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.Equal("78", vm.ScoreText);
         Assert.True(vm.IsScoreWarning);
         Assert.Equal("3 actions would bring you to 100.", vm.ScoreDetail);
+        Assert.Equal(["Good", "Neutral"], vm.SecurityChecks.Select(c => c.Kind));
         Assert.True(File.Exists(_cache));
         Assert.Equal(43, HealthStore.Load(_cache).Drivers?.Total);
     }

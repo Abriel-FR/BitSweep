@@ -23,6 +23,9 @@ public static class HealthScore
 {
     public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(14);
 
+    /// <summary>Action target that opens the Windows Security app instead of a HubWarden tab.</summary>
+    public const string WindowsSecurity = "windows-security";
+
     public static HealthResult Compute(HealthSnapshot snapshot, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -97,6 +100,32 @@ public static class HealthScore
         else if (snapshot.Disk is null)
         {
             Fresh("disk", null);
+        }
+
+        if (snapshot.Security is { } security && Fresh("security", security.CheckedAt))
+        {
+            foreach (var check in security.Checks)
+            {
+                var full = check.Id switch
+                {
+                    "antivirus" => 20,
+                    "firewall" => 10,
+                    "uac" => 10,
+                    "updates" => 5,
+                    "secureboot" => 4,
+                    _ => 0,
+                };
+                var points = check.State switch
+                {
+                    SecurityState.Off => full,
+                    SecurityState.Warning => full / 2,
+                    _ => 0,
+                };
+                Add(actions, WindowsSecurity, $"Turn on {check.Name}", points);
+            }
+
+            kinds["security"] = security.Checks.Any(c => c.State == SecurityState.Off) ? "Critical"
+                : security.Checks.Any(c => c.State == SecurityState.Warning) ? "Warning" : "Good";
         }
 
         var ordered = actions.OrderByDescending(a => a.Points).ToList();

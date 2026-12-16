@@ -225,6 +225,10 @@ public sealed class HomeViewModel : ObservableObject
         _ => "Good",
     };
 
+    // ---- Windows security card (A-04) ----
+
+    public IReadOnlyList<SecurityRow> SecurityChecks => (Snapshot.Security?.Checks ?? []).Select(c => new SecurityRow(c)).ToList();
+
     // ---- Health score (A-03) ----
 
     public HealthResult Health => HealthScore.Compute(Snapshot, _clock.GetUtcNow());
@@ -292,7 +296,8 @@ public sealed class HomeViewModel : ObservableObject
             AppLog.Current.Error("home", "machine summary failed", e);
         }
 
-        Snapshot = await Task.Run(() => HealthStore.Load(_cachePath)).ConfigureAwait(true);
+        var cached = await Task.Run(() => HealthStore.Load(_cachePath)).ConfigureAwait(true);
+        Snapshot = cached with { Security = await ReadSecurityAsync().ConfigureAwait(true) ?? cached.Security };
         if (LastCheck is null)
         {
             await RefreshCommand.ExecuteAsync(null).ConfigureAwait(true);
@@ -305,6 +310,10 @@ public sealed class HomeViewModel : ObservableObject
         var snapshot = Snapshot;
         try
         {
+            Status = "Checking Windows protections...";
+            snapshot = snapshot with { Security = await ReadSecurityAsync().ConfigureAwait(true) ?? snapshot.Security };
+            Snapshot = snapshot;
+
             Status = "Checking drivers...";
             snapshot = snapshot with { Drivers = await Try("drivers", () => _checks.Drivers(cancellationToken), snapshot.Drivers).ConfigureAwait(true) };
             Snapshot = snapshot;
@@ -345,6 +354,22 @@ public sealed class HomeViewModel : ObservableObject
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             AppLog.Current.Error("home", "cache not saved", e);
+        }
+    }
+
+    private async Task<SecurityHealth?> ReadSecurityAsync()
+    {
+        try
+        {
+            var checks = await Task.Run(_system.ReadSecurity).ConfigureAwait(true);
+            return new SecurityHealth(_clock.GetUtcNow(), checks);
+        }
+#pragma warning disable CA1031 // Shown as "not reported" instead of crashing the page.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            AppLog.Current.Error("home", "security check failed", e);
+            return null;
         }
     }
 
@@ -401,4 +426,28 @@ public sealed record FlawRow(FlawItem Flaw)
     public string Kind => Flaw.Exploited || Flaw.Severity.Equals("CRITICAL", StringComparison.OrdinalIgnoreCase) ? "Critical"
         : Flaw.Severity.Equals("HIGH", StringComparison.OrdinalIgnoreCase) ? "Warning"
         : "Neutral";
+}
+
+public sealed record SecurityRow(SecurityCheck Check)
+{
+    public string Name => Check.Name;
+
+    public string Detail => Check.Detail;
+
+    /// <summary>Pill colour: off is red, half-on amber, unknown neutral (never alarming when Windows does not say).</summary>
+    public string Kind => Check.State switch
+    {
+        SecurityState.Good => "Good",
+        SecurityState.Warning => "Warning",
+        SecurityState.Off => "Critical",
+        _ => "Neutral",
+    };
+
+    public string StateText => Check.State switch
+    {
+        SecurityState.Good => "On",
+        SecurityState.Warning => "Check",
+        SecurityState.Off => "Off",
+        _ => "Unknown",
+    };
 }

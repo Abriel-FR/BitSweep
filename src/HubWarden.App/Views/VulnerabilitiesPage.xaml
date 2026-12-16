@@ -163,6 +163,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="{x:Bind local:VulnerabilitiesPage.StarIf(ViewModel.HasExploited), Mode=OneWay}" />
+        <ColumnDefinition Width="{x:Bind local:VulnerabilitiesPage.StarIf(ViewModel.HasToCheck), Mode=OneWay}" />
       </Grid.ColumnDefinitions>
       <ToggleButton x:Name="AllFilter" Tag="All" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick" AutomationProperties.Name="programs checked">
         <Grid ColumnSpacing="14">
@@ -193,6 +194,18 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.ExploitedCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusCriticalBrush}" />
           <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="actively exploited (CISA)" />
+        </Grid>
+      </ToggleButton>
+      <ToggleButton x:Name="ToCheckFilter" Grid.Column="3" Tag="ToCheck" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+          AutomationProperties.Name="to check" Visibility="{x:Bind ViewModel.HasToCheck, Mode=OneWay}"
+          ToolTipService.ToolTip="Programs whose name looks like a product with known flaws. Not counted until you check them.">
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.ToCheckCount, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="to check (possible match)" />
         </Grid>
       </ToggleButton>
     </Grid>
@@ -330,6 +343,7 @@
                           FontWeight="SemiBold"
                           Foreground="{ThemeResource HwStatusCriticalBrush}"
                           Visibility="{x:Bind IsKnownExploited}" />
+                      <TextBlock Text="{x:Bind WhyText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="{x:Bind HasWhy}" />
                       <TextBlock Text="{x:Bind Summary}" FontSize="13" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True" />
                       <TextBlock Text="{x:Bind PublishedText}" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                     </StackPanel>

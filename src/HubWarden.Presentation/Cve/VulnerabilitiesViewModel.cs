@@ -16,6 +16,7 @@ public enum VulnerabilityFilter
     All,
     Vulnerable,
     Exploited,
+    ToCheck,
 }
 
 public sealed class VulnerabilitiesViewModel : ObservableObject
@@ -149,7 +150,13 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
 
     public int SoftwareCount => _all.Count;
 
-    public int VulnerableCount => _all.Count(r => r.IsVulnerable);
+    /// <summary>Sure matches only (well-known programs).</summary>
+    public int VulnerableCount => _all.Count(r => r.IsConfirmed);
+
+    /// <summary>Name-based guesses, shown apart so they never raise a false alarm.</summary>
+    public int ToCheckCount => _all.Count(r => r.NeedsCheck);
+
+    public bool HasToCheck => ToCheckCount > 0;
 
     public int ExploitedCount => _all.Count(r => r.IsKnownExploited);
 
@@ -276,6 +283,8 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             OnPropertyChanged(nameof(SoftwareCount));
             OnPropertyChanged(nameof(VulnerableCount));
             OnPropertyChanged(nameof(ExploitedCount));
+            OnPropertyChanged(nameof(ToCheckCount));
+            OnPropertyChanged(nameof(HasToCheck));
             OnPropertyChanged(nameof(HasExploited));
             Summary = DescribeCounts();
             ApplyFilter();
@@ -403,11 +412,17 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             return $"{programs} installed. Check for vulnerabilities to compare them with the public lists of flaws.";
         }
 
-        return VulnerableCount switch
+        var flaws = VulnerableCount switch
         {
             0 => $"{programs} checked: no known flaw.",
             1 => $"{programs} checked: 1 has known flaws.",
             _ => $"{programs} checked: {VulnerableCount} have known flaws.",
+        };
+        return ToCheckCount switch
+        {
+            0 => flaws,
+            1 => flaws + " 1 more may be affected: check it.",
+            _ => flaws + $" {ToCheckCount} more may be affected: check them.",
         };
     }
 
@@ -432,7 +447,8 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         Rows.Clear();
         var shown = _all.Where(r => Filter switch
         {
-            VulnerabilityFilter.Vulnerable => r.IsVulnerable,
+            VulnerabilityFilter.Vulnerable => r.IsConfirmed,
+            VulnerabilityFilter.ToCheck => r.NeedsCheck,
             VulnerabilityFilter.Exploited => r.IsKnownExploited,
             _ => true,
         });

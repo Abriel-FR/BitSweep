@@ -21,6 +21,7 @@ Client and discussions are in French; code, comments and commits in English.
 - No background process/service. No reflection/plugin loading: register modules in `App.xaml.cs`.
 - Package versions only in `Directory.Packages.props`. Warnings are errors. NuGet audit fails on vulnerable packages.
 - Pin GitHub Actions by SHA.
+- UI: follow `docs/design.md`; use the `Hw*` brushes from `Themes/HubWardenTheme.xaml`, no hard-coded colours in views.
 
 ## Commands
 - Tests (any OS): `dotnet test --project tests/HubWarden.Tests`

@@ -1,0 +1,53 @@
+# HubWarden design
+
+Validated with the client on 2026-12-16 (design workshop). Mockups: home, Disk, Drivers, CVE, Registry,
+Settings, Help, light theme and logo, on the project's design canvas. XAML tokens: `src/HubWarden.App/Themes/HubWardenTheme.xaml`.
+
+## Principles
+- Windows 11 first: left `NavigationView`, Fluent controls, keyboard and high contrast work everywhere.
+- "Pro with punch": dark Titanium surfaces, one brand colour (Azur), status colours used only for status.
+- Medium-high density: cards with real data, no empty dashboards.
+- Theme follows Windows (Settings can force Light or Dark).
+- Text contrast at least 4.5:1 in both themes (checked for every token below).
+
+## Colours
+| Token | Dark | Light | Use |
+| --- | --- | --- | --- |
+| Background | `#17191D` Titanium Black | `#F4F5F7` Ice White | Window |
+| Nav background | `#15171B` | `#FFFFFF` | Left menu |
+| Card | `#30343C` Graphite | `#FFFFFF` + stroke `#E3E7ED` | Panels, cards |
+| Card inset | `#262A31` | `#EEF1F5` | Tiles inside cards, selected row |
+| Stroke | `#3A3F48` | `#E3E7ED` | Separators |
+| Text primary | `#F4F5F7` | `#17191D` | |
+| Text secondary | `#A3ABB8` | `#5B6472` | Labels, metadata |
+| Icon muted | `#747D8B` Steel Grey | `#747D8B` | Icons and disabled only, never body text |
+| Brand (Azur) | `#52A9D6` | `#286C9A` | Primary buttons, links, selection, main score ring |
+| Status good | `#3DDC97` | `#0E7750` | "Up to date", "Clean" |
+| Status warning | `#F5C451` | `#8F5A06` | "Needs attention", "Update available", "Orphan" |
+| Status critical | `#FF5C6C` (text `#FF8A95`) | `#C92F42` | "At risk", "Critical", "Exploited", "Hijackable" |
+
+Primary button: Azur background with dark text `#0B1A22` (dark theme) or white text (light theme).
+Signal Orange `#F39A43` is kept in the palette but unused for now (it reads as a warning next to status colours).
+
+Treemap file families (both themes): Video `#E57D70`, Image `#5FBF8C`, Audio `#B394E0`, Archive `#DDB053`,
+Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, Other `#9AA2AE`.
+
+## Typography
+- Segoe UI Variable (Windows default): body 14 px, page titles 26 px semibold, card titles 16 px semibold.
+- Big numbers (scores, counters): Segoe UI Variable Display semibold. No extra font is bundled.
+- The "HubWarden" wordmark (Rajdhani bold, "Warden" in Azur) is exported as a vector with the logo.
+
+## Shapes and layout
+- Cards: corner radius 12, padding 16 to 20, gap 16 between cards.
+- Pills (status, filters): fully rounded, 12 px semibold text on the status colour at about 15% opacity.
+- Lists: two lines per row (name + status on the right, then grey metadata), selected row = inset fill + 2 px Azur bar.
+- Score rings: 0-69 critical, 70-84 warning, 85-100 good.
+
+## Logo
+Shield outline in Azur, eye in Ice White (Graphite `#30343C` on light backgrounds). At 16 px the eye becomes a single dot.
+Final vector files still to be produced.
+
+## Wording
+- English UI, plain words ("Opening a crafted archive can run code on your PC").
+- Never promise speed gains from registry cleaning: the Registry tab is security hygiene (orphan references in
+  startup, services, drivers, COM, shell extensions).

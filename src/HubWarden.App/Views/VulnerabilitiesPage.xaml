@@ -149,6 +149,13 @@
         Title="No vulnerability data yet"
         Message="Click &quot;Check for vulnerabilities&quot;. HubWarden downloads the full public lists of flaws (several hundred MB the first time, then a few MB) and compares them with your programs on this PC. Nothing about your PC is sent."
         IsOpen="{x:Bind ViewModel.NeedsDatabase, Mode=OneWay}" />
+    <InfoBar
+        Grid.Row="1"
+        IsClosable="True"
+        Title="Update"
+        Severity="{x:Bind local:VulnerabilitiesPage.ToSeverity(ViewModel.UpdateSucceeded), Mode=OneWay}"
+        Message="{x:Bind ViewModel.UpdateMessage, Mode=OneWay}"
+        IsOpen="{x:Bind ViewModel.HasUpdateMessage, Mode=OneWay}" />
 
     <!-- KPI cards = filters. -->
     <Grid Grid.Row="2" ColumnSpacing="12">
@@ -289,6 +296,17 @@
             <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.SelectedRow.IsVulnerable, Mode=OneWay}">
               <TextBlock Style="{StaticResource DetailLabelStyle}" Text="Match confidence" />
               <TextBlock Style="{StaticResource DetailValueStyle}" FontSize="13" Text="{x:Bind ViewModel.SelectedRow.ConfidenceText, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.SelectedRow.IsVulnerable, Mode=OneWay}">
+              <TextBlock Style="{StaticResource DetailLabelStyle}" Text="Recommended action" />
+              <TextBlock Style="{StaticResource DetailValueStyle}" FontWeight="SemiBold" Text="{x:Bind ViewModel.SelectedRow.FixText, Mode=OneWay}" />
+              <Button
+                  HorizontalAlignment="Stretch"
+                  Height="40"
+                  Style="{StaticResource AccentButtonStyle}"
+                  Content="Update with winget"
+                  Command="{x:Bind ViewModel.UpdateSelectedCommand}"
+                  ToolTipService.ToolTip="Restore point first, then winget installs the latest version from its official catalogue." />
             </StackPanel>
             <ItemsRepeater ItemsSource="{x:Bind ViewModel.SelectedRow.Cves, Mode=OneWay}">
               <ItemsRepeater.Layout>

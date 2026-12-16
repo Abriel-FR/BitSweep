@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Globalization;
+using HubWarden.Core.Elevation;
+using HubWarden.Core.Restore;
 using HubWarden.Modules.Cve;
 using HubWarden.Modules.Cve.Data;
 
@@ -20,7 +22,11 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private readonly Func<CancellationToken, Task<IReadOnlyList<InstalledSoftware>>> _listSoftware;
     private readonly Func<IProgress<(double Percent, string Status)>, CancellationToken, Task<SyncResult>> _updateDatabase;
     private readonly Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> _analyze;
+    private readonly Func<string, CancellationToken, Task<ElevationResult>>? _createRestorePoint;
+    private readonly Func<string, CancellationToken, Task<UpdateOutcome>>? _upgrade;
     private VulnerabilityFilter _filter;
+    private string _updateMessage = string.Empty;
+    private bool _updateSucceeded;
     private readonly List<SoftwareRowViewModel> _all = [];
     private string _databaseText = "Vulnerability database not downloaded yet.";
     private string _updateError = string.Empty;
@@ -32,8 +38,13 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private bool _isBusy;
     private bool _isLoaded;
 
-    public VulnerabilitiesViewModel(CveModule module)
-        : this(CveModule.ListSoftwareAsync, (progress, ct) => module!.UpdateDatabaseAsync(progress, ct), CveModule.AnalyzeAsync)
+    public VulnerabilitiesViewModel(CveModule module, IRestorePointService restorePoints)
+        : this(
+            CveModule.ListSoftwareAsync,
+            (progress, ct) => module!.UpdateDatabaseAsync(progress, ct),
+            CveModule.AnalyzeAsync,
+            (description, ct) => restorePoints!.CreateAsync(description, ct),
+            WingetUpdater.UpgradeAsync)
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
@@ -42,8 +53,13 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     public VulnerabilitiesViewModel(
         Func<CancellationToken, Task<IReadOnlyList<InstalledSoftware>>> listSoftware,
         Func<IProgress<(double Percent, string Status)>, CancellationToken, Task<SyncResult>> updateDatabase,
-        Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> analyze)
+        Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> analyze,
+        Func<string, CancellationToken, Task<ElevationResult>>? createRestorePoint = null,
+        Func<string, CancellationToken, Task<UpdateOutcome>>? upgrade = null)
     {
+        _createRestorePoint = createRestorePoint;
+        _upgrade = upgrade;
+        UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => IsIdle && SelectedRow is { IsVulnerable: true });
         _listSoftware = listSoftware;
         _updateDatabase = updateDatabase;
         _analyze = analyze;
@@ -64,6 +80,32 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     /// Only on the user's click (or a scheduled scan they created).
     /// </summary>
     public IAsyncRelayCommand CheckCommand { get; }
+
+    /// <summary>Restore point, then "winget upgrade" for the program in the detail panel (C-04).</summary>
+    public IAsyncRelayCommand UpdateSelectedCommand { get; }
+
+    /// <summary>Asked before updating, with the program's name; set by the view. No answer = nothing done.</summary>
+    public Func<string, Task<bool>>? ConfirmUpdateAsync { get; set; }
+
+    public string UpdateMessage
+    {
+        get => _updateMessage;
+        private set
+        {
+            if (SetProperty(ref _updateMessage, value))
+            {
+                OnPropertyChanged(nameof(HasUpdateMessage));
+            }
+        }
+    }
+
+    public bool HasUpdateMessage => UpdateMessage.Length > 0;
+
+    public bool UpdateSucceeded
+    {
+        get => _updateSucceeded;
+        private set => SetProperty(ref _updateSucceeded, value);
+    }
 
     /// <summary>Size and date of the local vulnerability database.</summary>
     public string DatabaseText
@@ -146,6 +188,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(IsIdle));
                 CheckCommand.NotifyCanExecuteChanged();
+                UpdateSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -191,6 +234,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(HasNoSelection));
+                UpdateSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -278,6 +322,55 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         {
             Progress = 0;
             IsBusy = false;
+        }
+    }
+
+    private async Task UpdateSelectedAsync(CancellationToken cancellationToken)
+    {
+        if (SelectedRow is not { IsVulnerable: true } row || _createRestorePoint is null || _upgrade is null)
+        {
+            return;
+        }
+
+        if (ConfirmUpdateAsync is null || !await ConfirmUpdateAsync(row.Name).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        UpdateMessage = string.Empty;
+        UpdateSucceeded = false;
+        var updated = false;
+        try
+        {
+            // Rule: a restore point before any change, and nothing if it fails.
+            Summary = "Creating a restore point...";
+            var restore = await _createRestorePoint($"Update {row.Name}", cancellationToken).ConfigureAwait(true);
+            if (!restore.Succeeded)
+            {
+                UpdateMessage = $"No restore point, so nothing was changed. {restore.Message ?? ElevationMessages.Describe(restore.Code)}";
+                return;
+            }
+
+            Summary = $"Updating {row.Name} with winget...";
+            var outcome = await _upgrade(row.Software.Name, cancellationToken).ConfigureAwait(true);
+            UpdateSucceeded = outcome.Succeeded;
+            UpdateMessage = $"{row.Name}: {outcome.Message}";
+            updated = outcome.Succeeded;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        if (updated)
+        {
+            // Read the programs again and compare with the local database: the fixed program drops off.
+            await RefreshAsync(cancellationToken).ConfigureAwait(true);
+        }
+        else
+        {
+            Summary = DescribeCounts();
         }
     }
 

@@ -19,8 +19,37 @@ public sealed partial class VulnerabilitiesPage : Page
         ViewModel = (VulnerabilitiesViewModel)e.Parameter;
         base.OnNavigatedTo(e);
         SyncFilterButtons();
+        ViewModel.ConfirmUpdateAsync = ConfirmUpdateAsync;
         await ViewModel.EnsureLoadedAsync();
         RowList.SelectedItem = ViewModel.SelectedRow;
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        ViewModel.ConfirmUpdateAsync = null;
+        base.OnNavigatedFrom(e);
+    }
+
+    public static InfoBarSeverity ToSeverity(bool succeeded) => succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
+
+    private async Task<bool> ConfirmUpdateAsync(string name)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = $"Update {name}?",
+            Content = new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                Text = "HubWarden first creates a System Restore point (Windows asks for administrator permission). If that fails, nothing is changed.\n\n"
+                    + "Then winget, the package manager built into Windows, installs the latest version from its official catalogue. "
+                    + "The installer may ask for permission too. Close the program before you continue.",
+            },
+            PrimaryButtonText = "Update",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     /// <summary>The "exploited" card takes a column only when it is visible.</summary>

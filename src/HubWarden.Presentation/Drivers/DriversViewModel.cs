@@ -249,12 +249,12 @@ public sealed class DriversViewModel : ObservableObject
             _readAt = _clock.GetLocalNow();
 
             // A plain re-read keeps what Windows Update said last time, if the driver did not change since.
-            foreach (var row in _all)
+            var kept = _all
+                .Select(r => (Row: r, Offer: previousOffers.GetValueOrDefault(r.Driver.InstanceId)))
+                .Where(p => p.Offer is not null && DriverOfferMatcher.IsNewer(p.Offer, p.Row.Driver));
+            foreach (var (row, offer) in kept)
             {
-                if (previousOffers.TryGetValue(row.Driver.InstanceId, out var offer) && DriverOfferMatcher.IsNewer(offer, row.Driver))
-                {
-                    row.Offer = offer;
-                }
+                row.Offer = offer;
             }
 
             IsLoaded = true;

@@ -8,5 +8,6 @@
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
     <ProjectReference Include="..\HubWarden.Modules.Disk\HubWarden.Modules.Disk.csproj" />
     <ProjectReference Include="..\HubWarden.Modules.Drivers\HubWarden.Modules.Drivers.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Cve\HubWarden.Modules.Cve.csproj" />
   </ItemGroup>
 </Project>

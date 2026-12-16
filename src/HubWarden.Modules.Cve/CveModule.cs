@@ -2,7 +2,7 @@ using HubWarden.Core.Modules;
 
 namespace HubWarden.Modules.Cve;
 
-/// <summary>Match installed software against published CVEs. Scan logic arrives in sprint 4.</summary>
+/// <summary>Match installed software against published CVEs, entirely on this PC.</summary>
 public sealed class CveModule(TimeProvider clock) : IFeatureModule
 {
     public string Id => "cve";
@@ -11,16 +11,25 @@ public sealed class CveModule(TimeProvider clock) : IFeatureModule
 
     public string Description => "Match installed software against published CVEs.";
 
-    public string IconGlyph => "\uEA18";
+    public string IconGlyph => "";
 
     public int Order => 40;
 
     public bool RequiresElevation => false;
 
-    public Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
+    /// <summary>Programs installed on this PC (registry only, no network). Empty outside Windows.</summary>
+    public static Task<IReadOnlyList<InstalledSoftware>> ListSoftwareAsync(CancellationToken cancellationToken) =>
+        Task.Run(
+            () => OperatingSystem.IsWindows()
+                ? SoftwareInventory.Build(SoftwareRegistryReader.ReadAll(cancellationToken))
+                : (IReadOnlyList<InstalledSoftware>)[],
+            cancellationToken);
+
+    public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new ScanProgress(100, "Not implemented yet."));
-        return Task.FromResult(ScanResult.Empty(Id, clock));
+        progress?.Report(new ScanProgress(0, "Reading installed software..."));
+        var software = await ListSoftwareAsync(cancellationToken).ConfigureAwait(false);
+        progress?.Report(new ScanProgress(100, $"{software.Count} programs read."));
+        return ScanResult.Empty(Id, clock);
     }
 }

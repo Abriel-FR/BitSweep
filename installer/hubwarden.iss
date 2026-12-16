@@ -1,7 +1,7 @@
 ﻿; HubWarden installer (Inno Setup 6). Built by CI:
-;   ISCC.exe /DAppVersion=0.1.0 /DArch=x64 installer\hubwarden.iss
+;   ISCC.exe /DAppVersion=0.2.0 /DArch=x64 installer\hubwarden.iss
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 #ifndef Arch
   #define Arch "x64"

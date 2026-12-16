@@ -112,6 +112,13 @@
             <TextBlock Text="Analyse again" />
           </StackPanel>
         </Button>
+        <Button
+            Height="40"
+            Style="{StaticResource AccentButtonStyle}"
+            Content="{x:Bind ViewModel.FixLabel, Mode=OneWay}"
+            Command="{x:Bind ViewModel.FixCommand}"
+            Visibility="{x:Bind ViewModel.HasChecked, Mode=OneWay}"
+            ToolTipService.ToolTip="One administrator prompt: restore point, backup, then removal of the ticked entries." />
       </StackPanel>
     </Grid>
 
@@ -122,6 +129,13 @@
         Title="The registry could not be read"
         Message="{x:Bind ViewModel.Error, Mode=OneWay}"
         IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+    <InfoBar
+        Grid.Row="1"
+        IsClosable="True"
+        Title="Registry clean-up"
+        Severity="{x:Bind local:RegistryPage.ToSeverity(ViewModel.FixResult), Mode=OneWay}"
+        Message="{x:Bind ViewModel.FixMessage, Mode=OneWay}"
+        IsOpen="{x:Bind ViewModel.HasFixResult, Mode=OneWay}" />
     <ProgressBar
         Grid.Row="1"
         IsIndeterminate="True"
@@ -205,7 +219,7 @@
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid Padding="12,6">
-            <TextBlock Text="Entry · type · registry location" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            <TextBlock Margin="46,0,0,0" Text="Entry · type · registry location" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
             <TextBlock Text="Status" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" HorizontalAlignment="Right" />
           </Grid>
           <ListView
@@ -222,16 +236,22 @@
             </ListView.Resources>
             <ListView.ItemTemplate>
               <DataTemplate x:DataType="vm:RegistryRowViewModel">
-                <Grid ColumnSpacing="14" Padding="4,8" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource HwCardStrokeBrush}">
+                <Grid ColumnSpacing="14" Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource HwCardStrokeBrush}">
                   <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="32" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <StackPanel Spacing="2">
+                  <CheckBox
+                      MinWidth="0"
+                      VerticalAlignment="Center"
+                      IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
+                      AutomationProperties.Name="Include in the clean-up" />
+                  <StackPanel Grid.Column="1" Spacing="2">
                     <TextBlock Text="{x:Bind Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
                     <TextBlock Text="{x:Bind Meta}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                   </StackPanel>
-                  <controls:StatusPill Grid.Column="1" Text="{x:Bind StatusText}" Kind="{x:Bind StatusKind}" />
+                  <controls:StatusPill Grid.Column="2" Text="{x:Bind StatusText}" Kind="{x:Bind StatusKind}" />
                 </Grid>
               </DataTemplate>
             </ListView.ItemTemplate>
@@ -277,13 +297,19 @@
                 <TextBlock Style="{StaticResource DetailLabelStyle}" Text="Value" />
                 <TextBlock Style="{StaticResource DetailValueStyle}" FontSize="12" Text="{x:Bind ViewModel.SelectedRow.CommandText, Mode=OneWay}" />
               </StackPanel>
+              <TextBlock Text="{x:Bind ViewModel.SelectedRow.FixText, Mode=OneWay}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{ThemeResource HwTextPrimaryBrush}" />
               <Border Padding="12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
                 <TextBlock
                     FontSize="13"
                     TextWrapping="Wrap"
                     Foreground="{ThemeResource HwTextSecondaryBrush}"
-                    Text="HubWarden only reads the registry here, without admin rights. Nothing has been changed." />
+                    Text="Before removing anything, HubWarden creates a restore point and saves a backup of the entries. If the restore point fails, nothing is changed." />
               </Border>
+              <Button
+                  HorizontalAlignment="Stretch"
+                  Height="40"
+                  Content="Remove this entry"
+                  Command="{x:Bind ViewModel.FixSelectedCommand}" />
             </StackPanel>
           </ScrollViewer>
         </Grid>

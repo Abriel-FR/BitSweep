@@ -1,0 +1,142 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
+
+namespace HubWarden.Modules.Registry;
+
+/// <summary>Registry writes, used only by the elevated helper after a backup.</summary>
+[SupportedOSPlatform("windows")]
+public sealed class WindowsRegistryEditor : IRegistryEditor
+{
+    public void DeleteKeyTree(RegistryRoot root, string path)
+    {
+        var slash = path.LastIndexOf('\\');
+        if (slash <= 0)
+        {
+            throw new ArgumentException("A hive's top-level key is never deleted.", nameof(path));
+        }
+
+        using var hive = WindowsRegistryView.OpenHive(root);
+        using var parent = hive.OpenSubKey(path[..slash], writable: true);
+        parent?.DeleteSubKeyTree(path[(slash + 1)..], throwOnMissingSubKey: false);
+    }
+
+    public void DeleteValue(RegistryRoot root, string path, string name)
+    {
+        using var hive = WindowsRegistryView.OpenHive(root);
+        using var key = hive.OpenSubKey(path, writable: true);
+        key?.DeleteValue(name, throwOnMissingValue: false);
+    }
+
+    public void SetString(RegistryRoot root, string path, string name, string value)
+    {
+        using var hive = WindowsRegistryView.OpenHive(root);
+        using var key = hive.OpenSubKey(path, writable: true) ?? throw new IOException("Key not found.");
+        var kind = key.GetValueKind(name) == RegistryValueKind.ExpandString ? RegistryValueKind.ExpandString : RegistryValueKind.String;
+        key.SetValue(name, value, kind);
+    }
+}
+
+/// <summary>One registry backup (a .reg file written before a clean-up).</summary>
+public sealed record RegistryBackup(string Id, DateTimeOffset CreatedAt, string Title, string Path);
+
+/// <summary>
+/// Backups live in %ProgramData%\HubWarden\RegistryBackups, writable by administrators only.
+/// A user-writable folder would let malware plant a .reg file that the elevated "restore" would import.
+/// </summary>
+public static partial class RegistryBackups
+{
+    public static string Folder => System.IO.Path.Join(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "HubWarden", "RegistryBackups");
+
+    /// <summary>Backup ids are timestamps (yyyyMMdd-HHmmss): the only thing the app may send to the helper.</summary>
+    public static bool IsValidId(string id) => IdPattern().IsMatch(id);
+
+    /// <summary>Lists backups, newest first. Read-only, works without admin rights.</summary>
+    public static IReadOnlyList<RegistryBackup> List()
+    {
+        if (!Directory.Exists(Folder))
+        {
+            return [];
+        }
+
+        var result = new List<RegistryBackup>();
+        foreach (var file in Directory.EnumerateFiles(Folder, "*.reg"))
+        {
+            var id = System.IO.Path.GetFileNameWithoutExtension(file);
+            if (!IsValidId(id) || !DateTime.TryParseExact(id, "yyyyMMdd-HHmmss", null, System.Globalization.DateTimeStyles.AssumeUniversal, out var created))
+            {
+                continue;
+            }
+
+            string title;
+            try
+            {
+                title = RegFile.ReadTitle(File.ReadAllText(file, Encoding.Unicode)) ?? "Registry backup";
+            }
+            catch (IOException)
+            {
+                continue;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            result.Add(new RegistryBackup(id, new DateTimeOffset(created.ToUniversalTime(), TimeSpan.Zero), title, file));
+        }
+
+        return result.OrderByDescending(b => b.CreatedAt).ToList();
+    }
+
+    /// <summary>Writes a new backup (elevated helper only). Throws if the folder cannot be secured.</summary>
+    [SupportedOSPlatform("windows")]
+    public static string Save(string content, DateTimeOffset now)
+    {
+        EnsureSecureFolder();
+        var id = now.UtcDateTime.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        var path = System.IO.Path.Join(Folder, id + ".reg");
+
+        // CreateNew: never overwrite or follow something that is already there.
+        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using var writer = new StreamWriter(stream, Encoding.Unicode);
+        writer.Write(content);
+        return id;
+    }
+
+    /// <summary>
+    /// Creates (or re-locks) HubWarden's ProgramData folders: owner Administrators, no inherited rights,
+    /// full control for SYSTEM and Administrators, read-only for Users.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    public static void EnsureSecureFolder()
+    {
+        var parent = System.IO.Path.GetDirectoryName(Folder)!;
+        foreach (var folder in new[] { parent, Folder })
+        {
+            var info = Directory.CreateDirectory(folder);
+            if (info.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                throw new IOException("Refusing a linked folder for backups.");
+            }
+
+            var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+            var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+            var users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
+            const InheritanceFlags inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+            var security = new DirectorySecurity();
+            security.SetOwner(admins);
+            security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            security.AddAccessRule(new FileSystemAccessRule(system, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(admins, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(users, FileSystemRights.ReadAndExecute, inherit, PropagationFlags.None, AccessControlType.Allow));
+            info.SetAccessControl(security);
+        }
+    }
+
+    [GeneratedRegex(@"^\d{8}-\d{6}$")]
+    private static partial Regex IdPattern();
+}

@@ -18,13 +18,42 @@ public sealed class WindowsRegistryView : IRegistryView
     public object? Value(RegistryRoot root, string path, string name) =>
         Read<object?>(root, path, key => key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames), null);
 
+    public (RegKind Kind, object Data)? Raw(RegistryRoot root, string path, string name) =>
+        Read<(RegKind, object)?>(
+            root,
+            path,
+            key =>
+            {
+                var data = key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                if (data is null)
+                {
+                    return null;
+                }
+
+                var kind = key.GetValueKind(name) switch
+                {
+                    RegistryValueKind.String => RegKind.Text,
+                    RegistryValueKind.ExpandString => RegKind.ExpandText,
+                    RegistryValueKind.Binary => RegKind.Bytes,
+                    RegistryValueKind.DWord => RegKind.DWord,
+                    RegistryValueKind.MultiString => RegKind.MultiText,
+                    RegistryValueKind.QWord => RegKind.QWord,
+                    RegistryValueKind.None => RegKind.None,
+                    _ => RegKind.Unknown,
+                };
+                return (kind, data);
+            },
+            null);
+
+    internal static RegistryKey OpenHive(RegistryRoot root) => RegistryKey.OpenBaseKey(
+        root == RegistryRoot.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine,
+        RegistryView.Registry64);
+
     private static T Read<T>(RegistryRoot root, string path, Func<RegistryKey, T> read, T fallback)
     {
         try
         {
-            using var hive = RegistryKey.OpenBaseKey(
-                root == RegistryRoot.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine,
-                RegistryView.Registry64);
+            using var hive = OpenHive(root);
             using var key = hive.OpenSubKey(path, writable: false);
             return key is null ? fallback : read(key);
         }

@@ -19,8 +19,46 @@ public sealed partial class RegistryPage : Page
         ViewModel = (RegistryViewModel)e.Parameter;
         base.OnNavigatedTo(e);
         SyncFilterButtons();
+        ViewModel.ConfirmFixAsync = ConfirmFixAsync;
         await ViewModel.EnsureLoadedAsync();
         RowList.SelectedItem = ViewModel.SelectedRow;
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        ViewModel.ConfirmFixAsync = null;
+        base.OnNavigatedFrom(e);
+    }
+
+    public static InfoBarSeverity ToSeverity(FixResultKind kind) => kind switch
+    {
+        FixResultKind.Success => InfoBarSeverity.Success,
+        FixResultKind.Warning => InfoBarSeverity.Warning,
+        FixResultKind.Error => InfoBarSeverity.Error,
+        _ => InfoBarSeverity.Informational,
+    };
+
+    private async Task<bool> ConfirmFixAsync(int count, int toCheck)
+    {
+        var text = "HubWarden first creates a System Restore point. If that fails, nothing is changed. "
+            + "Then it saves a backup of the entries and removes them.\n\nWindows will ask for administrator permission.";
+        if (toCheck > 0)
+        {
+            text += toCheck == 1
+                ? "\n\n1 of them is marked \"To check\": make sure you no longer need it."
+                : $"\n\n{toCheck} of them are marked \"To check\": make sure you no longer need them.";
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = count == 1 ? "Remove 1 registry entry?" : $"Remove {count} registry entries?",
+            Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = text },
+            PrimaryButtonText = "Remove",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     /// <summary>The "could be hijacked" card takes a column only when it is visible.</summary>

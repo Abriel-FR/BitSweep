@@ -1,3 +1,4 @@
+using HubWarden.Core.Elevation;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Registry;
 using HubWarden.Presentation.Registry;
@@ -86,5 +87,70 @@ public sealed class RegistryViewModelTests
         await vm.EnsureLoadedAsync();
 
         Assert.Contains("nothing to clean", vm.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Only_sure_orphans_are_ticked_and_only_fingerprints_are_sent()
+    {
+        var sent = new List<string>();
+        var calls = 0;
+        var issues = new List<RegistryIssue>
+        {
+            Issue("OldApp", RegistryCategory.Startup, RegistryRisk.SafeToRemove),
+            Issue("OldSvc", RegistryCategory.Services, RegistryRisk.ToCheck),
+        };
+        var vm = new RegistryViewModel(
+            (_, _) =>
+            {
+                calls++;
+                return Task.FromResult<IReadOnlyList<RegistryIssue>>(calls == 1 ? issues : []);
+            },
+            TimeProvider.System,
+            (ids, _) =>
+            {
+                sent.AddRange(ids);
+                return Task.FromResult(new ElevationResult(ElevationExitCode.Success));
+            })
+        {
+            ConfirmFixAsync = (count, toCheck) => Task.FromResult(count == 1 && toCheck == 0),
+        };
+
+        await vm.EnsureLoadedAsync();
+        Assert.Equal(1, vm.CheckedCount);
+        Assert.Equal("Remove 1 entry", vm.FixLabel);
+
+        await vm.FixCommand.ExecuteAsync(null);
+
+        Assert.Equal([issues[0].FixId], sent);
+        Assert.Equal(FixResultKind.Success, vm.FixResult);
+        Assert.Equal(2, calls);
+        Assert.True(vm.IsClean);
+    }
+
+    [Fact]
+    public async Task Nothing_happens_without_confirmation_and_a_declined_uac_changes_nothing()
+    {
+        var fixes = 0;
+        var vm = new RegistryViewModel(
+            (_, _) => Task.FromResult<IReadOnlyList<RegistryIssue>>([Issue("OldApp", RegistryCategory.Startup, RegistryRisk.SafeToRemove)]),
+            TimeProvider.System,
+            (_, _) =>
+            {
+                fixes++;
+                return Task.FromResult(new ElevationResult(ElevationExitCode.UserCancelled));
+            })
+        {
+            ConfirmFixAsync = (_, _) => Task.FromResult(false),
+        };
+        await vm.EnsureLoadedAsync();
+
+        await vm.FixCommand.ExecuteAsync(null);
+        Assert.Equal(0, fixes);
+
+        vm.ConfirmFixAsync = (_, _) => Task.FromResult(true);
+        await vm.FixSelectedCommand.ExecuteAsync(null);
+        Assert.Equal(1, fixes);
+        Assert.Equal(FixResultKind.Warning, vm.FixResult);
+        Assert.Equal(1, vm.IssueCount);
     }
 }

@@ -2,11 +2,20 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HubWarden.Core.Elevation;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Registry;
 
 namespace HubWarden.Presentation.Registry;
+
+public enum FixResultKind
+{
+    None,
+    Success,
+    Warning,
+    Error,
+}
 
 public enum RegistryFilter
 {
@@ -30,21 +39,34 @@ public sealed class RegistryViewModel : ObservableObject
     private bool _isBusy;
     private bool _isLoaded;
     private DateTimeOffset? _analysedAt;
+    private readonly Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? _fix;
+    private string _fixMessage = string.Empty;
+    private FixResultKind _fixResult;
 
-    public RegistryViewModel(RegistryModule module, TimeProvider clock)
-        : this(RegistryModule.AnalyzeAsync, clock)
+    public RegistryViewModel(RegistryModule module, TimeProvider clock, IElevationService elevation)
+        : this(
+            RegistryModule.AnalyzeAsync,
+            clock,
+            (ids, ct) => elevation.RunAsync(ElevatedCommand.CleanRegistry, RegistryFixArguments.Pack(ids), ct))
     {
         ArgumentNullException.ThrowIfNull(module);
+        ArgumentNullException.ThrowIfNull(elevation);
         Title = module.Title;
     }
 
     public RegistryViewModel(
         Func<IProgress<ScanProgress>?, CancellationToken, Task<IReadOnlyList<RegistryIssue>>> analyze,
-        TimeProvider clock)
+        TimeProvider clock,
+        Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? fix = null)
     {
         _analyze = analyze;
         _clock = clock;
+        _fix = fix;
         AnalyzeCommand = new AsyncRelayCommand(AnalyzeAsync, () => !IsBusy);
+        FixCommand = new AsyncRelayCommand(ct => FixAsync(_all.Where(r => r.IsChecked).ToList(), ct), () => !IsBusy && CheckedCount > 0);
+        FixSelectedCommand = new AsyncRelayCommand(
+            ct => FixAsync(SelectedRow is { } row ? [row] : [], ct),
+            () => !IsBusy && SelectedRow is not null);
         FilterCommand = new RelayCommand<string>(f =>
         {
             if (Enum.TryParse<RegistryFilter>(f, out var filter))
@@ -63,6 +85,41 @@ public sealed class RegistryViewModel : ObservableObject
     public IAsyncRelayCommand AnalyzeCommand { get; }
 
     public IRelayCommand<string> FilterCommand { get; }
+
+    /// <summary>Removes every ticked entry: one UAC prompt, restore point, backup, then removal.</summary>
+    public IAsyncRelayCommand FixCommand { get; }
+
+    /// <summary>Removes the entry shown in the detail panel.</summary>
+    public IAsyncRelayCommand FixSelectedCommand { get; }
+
+    /// <summary>Asked before removing (count, how many are "To check"); set by the view. No answer = nothing changed.</summary>
+    public Func<int, int, Task<bool>>? ConfirmFixAsync { get; set; }
+
+    public int CheckedCount => _all.Count(r => r.IsChecked);
+
+    public bool HasChecked => CheckedCount > 0;
+
+    public string FixLabel => CheckedCount == 1 ? "Remove 1 entry" : $"Remove {CheckedCount} entries";
+
+    public string FixMessage
+    {
+        get => _fixMessage;
+        private set => SetProperty(ref _fixMessage, value);
+    }
+
+    public FixResultKind FixResult
+    {
+        get => _fixResult;
+        private set
+        {
+            if (SetProperty(ref _fixResult, value))
+            {
+                OnPropertyChanged(nameof(HasFixResult));
+            }
+        }
+    }
+
+    public bool HasFixResult => FixResult != FixResultKind.None;
 
     public RegistryFilter Filter
     {
@@ -97,6 +154,7 @@ public sealed class RegistryViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(HasNoSelection));
+                FixSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -133,6 +191,8 @@ public sealed class RegistryViewModel : ObservableObject
             if (SetProperty(ref _isBusy, value))
             {
                 AnalyzeCommand.NotifyCanExecuteChanged();
+                FixCommand.NotifyCanExecuteChanged();
+                FixSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -176,12 +236,22 @@ public sealed class RegistryViewModel : ObservableObject
         try
         {
             var issues = await _analyze(progress, cancellationToken).ConfigureAwait(true);
+            foreach (var row in _all)
+            {
+                row.CheckedChanged -= OnRowChecked;
+            }
+
             _all.Clear();
             _all.AddRange(issues
                 .OrderBy(i => i.Category == RegistryCategory.Persistence ? 0 : i.InUserWritableFolder ? 1 : 2)
                 .ThenBy(i => i.Category)
                 .ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(i => new RegistryRowViewModel(i)));
+            foreach (var row in _all)
+            {
+                row.CheckedChanged += OnRowChecked;
+            }
+
             _analysedAt = _clock.GetUtcNow();
             _isLoaded = true;
             AppLog.Current.Info("registry", $"Analysis: {SafeCount} safe to remove, {ToCheckCount} to check.");
@@ -211,6 +281,71 @@ public sealed class RegistryViewModel : ObservableObject
         OnPropertyChanged(nameof(HijackableCount));
         OnPropertyChanged(nameof(HasHijackable));
         OnPropertyChanged(nameof(AnalysedAt));
+        OnRowChecked(this, EventArgs.Empty);
+    }
+
+    private void OnRowChecked(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(CheckedCount));
+        OnPropertyChanged(nameof(HasChecked));
+        OnPropertyChanged(nameof(FixLabel));
+        FixCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task FixAsync(List<RegistryRowViewModel> rows, CancellationToken cancellationToken)
+    {
+        if (rows.Count == 0 || _fix is null)
+        {
+            return;
+        }
+
+        if (rows.Count > RegistryFixArguments.MaxFixes)
+        {
+            FixResult = FixResultKind.Warning;
+            FixMessage = $"At most {RegistryFixArguments.MaxFixes} entries can be removed at once. Untick some and try again.";
+            return;
+        }
+
+        var toCheck = rows.Count(r => r.Issue.Risk == RegistryRisk.ToCheck);
+        if (ConfirmFixAsync is null || !await ConfirmFixAsync(rows.Count, toCheck).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        FixResult = FixResultKind.None;
+        IsBusy = true;
+        Summary = "Waiting for administrator permission...";
+        ElevationResult result;
+        try
+        {
+            result = await _fix(rows.Select(r => r.Issue.FixId).ToList(), cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        AppLog.Current.Info("registry", $"Clean-up of {rows.Count} entries: {result.Code}.");
+        (FixResult, FixMessage) = result.Code switch
+        {
+            ElevationExitCode.Success => (FixResultKind.Success,
+                $"{rows.Count} {(rows.Count == 1 ? "entry" : "entries")} removed. A restore point and a backup were made first."),
+            ElevationExitCode.PartiallyInstalled => (FixResultKind.Warning,
+                "Some entries were removed, others could not be (in use, protected or already gone). A backup was made first."),
+            ElevationExitCode.NothingToInstall => (FixResultKind.Warning,
+                "These entries were already gone, nothing was changed."),
+            ElevationExitCode.UserCancelled => (FixResultKind.Warning, "Administrator permission was declined. Nothing was changed."),
+            _ => (FixResultKind.Error, ElevationMessages.Describe(result.Code)),
+        };
+
+        if (result.Code != ElevationExitCode.UserCancelled)
+        {
+            await AnalyzeAsync(cancellationToken).ConfigureAwait(true);
+        }
+        else
+        {
+            Summary = BuildSummary();
+        }
     }
 
     private string BuildSummary()

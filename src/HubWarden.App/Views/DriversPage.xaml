@@ -9,15 +9,52 @@
     Background="Transparent">
 
   <Page.Resources>
-    <Style x:Key="FilterPillStyle" TargetType="ToggleButton">
-      <Setter Property="CornerRadius" Value="17" />
-      <Setter Property="Height" Value="34" />
-      <Setter Property="Padding" Value="14,0" />
-      <Setter Property="FontSize" Value="13" />
-      <!-- Off = outline, on = Azur fill (system accent, overridden by the theme). -->
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{ThemeResource HwCardStrokeBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+          <StaticResource x:Key="ToggleButtonBackground" ResourceKey="HwCardBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="HwCardInsetBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="HwCardInsetBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="HwCardBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="HwCardInsetBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="HwCardInsetBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="HwCardStrokeBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="HwCardStrokeBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="HwCardStrokeBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="HwBrandBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="HwBrandBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="HwBrandBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="HwTextPrimaryBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="HwTextPrimaryBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="HwTextPrimaryBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <StaticResource x:Key="ToggleButtonBackground" ResourceKey="HwCardBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="HwCardInsetBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="HwCardInsetBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="HwCardBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="HwCardInsetBrush" />
+          <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="HwCardInsetBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="HwCardStrokeBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="HwCardStrokeBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="HwCardStrokeBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="HwBrandBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="HwBrandBrush" />
+          <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="HwBrandBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="HwTextPrimaryBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="HwTextPrimaryBrush" />
+          <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="HwTextPrimaryBrush" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    <!-- KPI cards double as filters: card look, Azur outline when on. -->
+    <Style x:Key="KpiCardStyle" TargetType="ToggleButton">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style x:Key="KpiNumberStyle" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe UI Variable Display" />
@@ -39,6 +76,7 @@
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="IsTextSelectionEnabled" Value="True" />
     </Style>
+    </ResourceDictionary>
   </Page.Resources>
 
   <Grid Padding="36,24,36,24" RowSpacing="14">
@@ -115,15 +153,18 @@
         VerticalAlignment="Top"
         Visibility="{x:Bind ViewModel.IsInstalling, Mode=OneWay}" />
 
-    <!-- KPI cards. -->
+    <!-- KPI cards: each one is also the filter for the list (click again to go back to All). -->
     <Grid Grid.Row="2" ColumnSpacing="12">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="{x:Bind local:DriversPage.StarIf(ViewModel.HasProblems), Mode=OneWay}" />
       </Grid.ColumnDefinitions>
-      <Border Style="{StaticResource CardStyle}" Padding="16,14">
+      <ToggleButton x:Name="AllFilter" Grid.Column="0" Tag="All" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+          AutomationProperties.Name="drivers installed">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -132,8 +173,9 @@
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.DriverCount, Mode=OneWay}" Foreground="{ThemeResource HwTextPrimaryBrush}" />
           <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="drivers installed" />
         </Grid>
-      </Border>
-      <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16,14">
+      </ToggleButton>
+      <ToggleButton x:Name="UpToDateFilter" Grid.Column="1" Tag="UpToDate" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+          AutomationProperties.Name="up to date">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -142,8 +184,9 @@
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.UpToDateCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusGoodBrush}" />
           <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="up to date" />
         </Grid>
-      </Border>
-      <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="16,14">
+      </ToggleButton>
+      <ToggleButton x:Name="UpdatesFilter" Grid.Column="2" Tag="Updates" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+          AutomationProperties.Name="updates on Windows Update">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -152,8 +195,9 @@
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.UpdateCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusWarningBrush}" />
           <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="updates on Windows Update" />
         </Grid>
-      </Border>
-      <Border Grid.Column="3" Style="{StaticResource CardStyle}" Padding="16,14">
+      </ToggleButton>
+      <ToggleButton x:Name="OldFilter" Grid.Column="3" Tag="Old" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+          AutomationProperties.Name="older than 5 years, no update">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -162,28 +206,39 @@
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.OldCount, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
           <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="older than 5 years, no update" />
         </Grid>
-      </Border>
+      </ToggleButton>
+      <ToggleButton x:Name="SystemFilter" Grid.Column="4" Tag="System" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+          AutomationProperties.Name="Windows drivers">
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.SystemCount, Mode=OneWay}" Foreground="{ThemeResource HwBrandBrush}" />
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="Windows drivers" />
+        </Grid>
+      </ToggleButton>
+      <ToggleButton x:Name="ProblemsFilter" Grid.Column="5" Tag="Problems" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
+          AutomationProperties.Name="devices with a problem" Visibility="{x:Bind ViewModel.HasProblems, Mode=OneWay}">
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.ProblemCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusCriticalBrush}" />
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="devices with a problem" />
+        </Grid>
+      </ToggleButton>
     </Grid>
 
-    <!-- Filters and search. -->
-    <Grid Grid.Row="3" ColumnSpacing="8">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="260" />
-      </Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <ToggleButton x:Name="AllFilter" Tag="All" Style="{StaticResource FilterPillStyle}" Content="{x:Bind ViewModel.AllLabel, Mode=OneWay}" Click="OnFilterClick" IsChecked="True" />
-        <ToggleButton x:Name="UpdatesFilter" Tag="Updates" Style="{StaticResource FilterPillStyle}" Content="{x:Bind ViewModel.UpdatesLabel, Mode=OneWay}" Click="OnFilterClick" />
-        <ToggleButton x:Name="OldFilter" Tag="Old" Style="{StaticResource FilterPillStyle}" Content="{x:Bind ViewModel.OldLabel, Mode=OneWay}" Click="OnFilterClick" />
-        <ToggleButton x:Name="ProblemsFilter" Tag="Problems" Style="{StaticResource FilterPillStyle}" Content="{x:Bind ViewModel.ProblemsLabel, Mode=OneWay}" Click="OnFilterClick" />
-        <ToggleButton x:Name="SystemFilter" Tag="System" Style="{StaticResource FilterPillStyle}" Content="{x:Bind ViewModel.SystemLabel, Mode=OneWay}" Click="OnFilterClick" />
-      </StackPanel>
-      <TextBox
-          Grid.Column="1"
-          PlaceholderText="Search drivers"
-          AutomationProperties.Name="Search drivers"
-          Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-    </Grid>
+    <!-- Search. -->
+    <TextBox
+        Grid.Row="3"
+        Width="260"
+        HorizontalAlignment="Right"
+        PlaceholderText="Search drivers"
+        AutomationProperties.Name="Search drivers"
+        Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
     <!-- List and detail panel. -->
     <Grid Grid.Row="4" ColumnSpacing="16">

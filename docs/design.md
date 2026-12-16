@@ -40,6 +40,7 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
 ## Shapes and layout
 - Cards: corner radius 12, padding 16 to 20, gap 16 between cards.
 - Pills (status, filters): fully rounded, 12 px semibold text on the status colour at about 15% opacity.
+- KPI cards can be filters (Drivers): the active card gets a 2 px Azur outline, clicking it again goes back to "All". A card for an error state (e.g. Problems) only shows when its count is above zero.
 - Lists: two lines per row (name + status on the right, then grey metadata), selected row = inset fill + 2 px Azur bar.
 - Score rings: 0-69 critical, 70-84 warning, 85-100 good.
 

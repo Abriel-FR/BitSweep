@@ -61,19 +61,24 @@ public sealed partial class DriversPage : Page
 
     private void OnFilterClick(object sender, RoutedEventArgs e)
     {
-        if (sender is ToggleButton { Tag: string tag } && Enum.TryParse<DriverFilter>(tag, out var filter))
+        if (sender is ToggleButton { Tag: string tag })
         {
-            ViewModel.Filter = filter;
+            // Clicking the active card goes back to "All" (handled by the view model).
+            ViewModel.FilterCommand.Execute(tag);
         }
 
-        // Filters behave like radio buttons: exactly one stays on.
+        // Cards behave like radio buttons: exactly one stays on.
         SyncFilterButtons();
         RowList.SelectedItem = ViewModel.SelectedRow;
     }
 
+    /// <summary>The Problems card takes a column only when it is visible.</summary>
+    public static GridLength StarIf(bool visible) => visible ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+
     private void SyncFilterButtons()
     {
         AllFilter.IsChecked = ViewModel.Filter == DriverFilter.All;
+        UpToDateFilter.IsChecked = ViewModel.Filter == DriverFilter.UpToDate;
         UpdatesFilter.IsChecked = ViewModel.Filter == DriverFilter.Updates;
         OldFilter.IsChecked = ViewModel.Filter == DriverFilter.Old;
         ProblemsFilter.IsChecked = ViewModel.Filter == DriverFilter.Problems;

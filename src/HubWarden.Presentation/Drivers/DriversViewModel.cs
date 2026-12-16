@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HubWarden.Core.Elevation;
@@ -18,6 +17,7 @@ public enum InstallResultKind
 public enum DriverFilter
 {
     All,
+    UpToDate,
     Updates,
     Old,
     Problems,
@@ -83,7 +83,8 @@ public sealed class DriversViewModel : ObservableObject
         {
             if (Enum.TryParse<DriverFilter>(f, out var filter))
             {
-                Filter = filter;
+                // The KPI cards are the filters: clicking the active one goes back to "All".
+                Filter = filter == Filter ? DriverFilter.All : filter;
             }
         });
     }
@@ -215,6 +216,7 @@ public sealed class DriversViewModel : ObservableObject
             if (SetProperty(ref _filter, value))
             {
                 OnPropertyChanged(nameof(IsAllFilter));
+                OnPropertyChanged(nameof(IsUpToDateFilter));
                 OnPropertyChanged(nameof(IsUpdatesFilter));
                 OnPropertyChanged(nameof(IsOldFilter));
                 OnPropertyChanged(nameof(IsProblemsFilter));
@@ -226,6 +228,8 @@ public sealed class DriversViewModel : ObservableObject
     }
 
     public bool IsAllFilter => Filter == DriverFilter.All;
+
+    public bool IsUpToDateFilter => Filter == DriverFilter.UpToDate;
 
     public bool IsUpdatesFilter => Filter == DriverFilter.Updates;
 
@@ -281,15 +285,8 @@ public sealed class DriversViewModel : ObservableObject
 
     public int SystemCount => _all.Count(r => r.Driver.IsSystem);
 
-    public string AllLabel => Label("All", DriverCount);
-
-    public string UpdatesLabel => Label("Updates", UpdateCount);
-
-    public string OldLabel => Label("Old", OldCount);
-
-    public string ProblemsLabel => Label("Problems", ProblemCount);
-
-    public string SystemLabel => Label("Windows drivers", SystemCount);
+    /// <summary>The red "Problems" card only shows when a device is in trouble.</summary>
+    public bool HasProblems => ProblemCount > 0;
 
     public bool IsEmpty => IsLoaded && Rows.Count == 0;
 
@@ -482,6 +479,7 @@ public sealed class DriversViewModel : ObservableObject
         var search = SearchText.Trim();
         var visible = _all.Where(r => Filter switch
         {
+            DriverFilter.UpToDate => !r.Driver.IsSystem && r.Status == DriverStatus.UpToDate,
             DriverFilter.Updates => r.Status == DriverStatus.UpdateAvailable,
             DriverFilter.Old => r.Status == DriverStatus.Old,
             DriverFilter.Problems => r.Status == DriverStatus.Problem,
@@ -503,13 +501,11 @@ public sealed class DriversViewModel : ObservableObject
         foreach (var name in new[]
         {
             nameof(DriverCount), nameof(UpToDateCount), nameof(UpdateCount), nameof(OldCount), nameof(ProblemCount), nameof(SystemCount),
-            nameof(CheckedCount), nameof(InstallLabel), nameof(HasUpdates),
-            nameof(AllLabel), nameof(UpdatesLabel), nameof(OldLabel), nameof(ProblemsLabel), nameof(SystemLabel),
+            nameof(CheckedCount), nameof(InstallLabel), nameof(HasUpdates), nameof(HasProblems),
         })
         {
             OnPropertyChanged(name);
         }
     }
 
-    private static string Label(string text, int count) => $"{text} {count.ToString(CultureInfo.CurrentCulture)}";
 }

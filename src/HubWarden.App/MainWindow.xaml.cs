@@ -1,6 +1,7 @@
 using HubWarden.App.Views;
 using HubWarden.Presentation;
 using HubWarden.Presentation.Disk;
+using HubWarden.Presentation.Drivers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -15,11 +16,13 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 {
     private readonly ShellViewModel _shell;
     private readonly DiskViewModel _disk;
+    private readonly DriversViewModel _drivers;
 
-    public MainWindow(ShellViewModel shell, DiskViewModel disk)
+    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers)
     {
         _shell = shell;
         _disk = disk;
+        _drivers = drivers;
         InitializeComponent();
 
         Title = "HubWarden";
@@ -62,6 +65,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         if (args.SelectedItemContainer?.Tag is "disk")
         {
             ContentFrame.Navigate(typeof(DiskPage), _disk, transition);
+            return;
+        }
+
+        if (args.SelectedItemContainer?.Tag is "drivers")
+        {
+            ContentFrame.Navigate(typeof(DriversPage), _drivers, transition);
             return;
         }
 

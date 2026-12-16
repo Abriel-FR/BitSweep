@@ -7,5 +7,6 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
     <ProjectReference Include="..\HubWarden.Modules.Disk\HubWarden.Modules.Disk.csproj" />
+    <ProjectReference Include="..\HubWarden.Modules.Drivers\HubWarden.Modules.Drivers.csproj" />
   </ItemGroup>
 </Project>

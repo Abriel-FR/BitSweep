@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- "Drivers" tab. Business logic only: the XAML page lives in HubWarden.App/Views. -->
+  <!-- "Drivers" tab. Business logic only: the XAML page lives in HubWarden.App/Views.
+       Plain net10.0 so the rules are unit-tested on any OS; Windows calls are guarded
+       ([SupportedOSPlatform]) and AOT-safe (LibraryImport) so the elevated helper can reuse them. -->
   <PropertyGroup>
-    <TargetFramework>$(HubWardenWindowsTfm)</TargetFramework>
-    <SupportedOSPlatformVersion>$(HubWardenMinWindows)</SupportedOSPlatformVersion>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />

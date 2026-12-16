@@ -15,5 +15,6 @@
     <ProjectReference Include="..\..\src\HubWarden.Core\HubWarden.Core.csproj" />
     <ProjectReference Include="..\..\src\HubWarden.Presentation\HubWarden.Presentation.csproj" />
     <ProjectReference Include="..\..\src\HubWarden.Modules.Disk\HubWarden.Modules.Disk.csproj" />
+    <ProjectReference Include="..\..\src\HubWarden.Modules.Drivers\HubWarden.Modules.Drivers.csproj" />
   </ItemGroup>
 </Project>

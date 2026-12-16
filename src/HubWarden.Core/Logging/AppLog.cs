@@ -92,10 +92,10 @@ public sealed class AppLog
                 File.AppendAllText(file, line);
             }
         }
-#pragma warning disable CA1031 // The journal must never break the app.
-        catch
-#pragma warning restore CA1031
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
+            // Disk full, locked file or no access: the journal is best effort and must never break the app.
+            _ = e;
         }
     }
 
@@ -116,10 +116,10 @@ public sealed class AppLog
                 File.Delete(file);
             }
         }
-#pragma warning disable CA1031 // Cleaning old days is best effort.
-        catch
-#pragma warning restore CA1031
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
+            // An old file in use is deleted at the next start instead.
+            _ = e;
         }
     }
 

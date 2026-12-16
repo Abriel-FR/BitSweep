@@ -286,9 +286,11 @@ public sealed partial class DiskPage : Page
 
         if (_highlight is null)
         {
-            var azur = Application.Current.Resources.TryGetValue("HwBrandBrush", out var brand) && brand is Microsoft.UI.Xaml.Media.SolidColorBrush b
-                ? b
-                : new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x52, 0xA9, 0xD6));
+            if (!Application.Current.Resources.TryGetValue("HwBrandBrush", out var brand) || brand is not Microsoft.UI.Xaml.Media.SolidColorBrush azur)
+            {
+                return; // Theme token missing: no highlight rather than a hard-coded colour.
+            }
+
             _highlight = new Microsoft.UI.Xaml.Shapes.Rectangle
             {
                 Stroke = azur,

@@ -15,6 +15,12 @@ public enum ElevatedCommand
     /// see <see cref="DriverUpdateArguments"/>). Stops before installing if the restore point fails.
     /// </summary>
     InstallDriverUpdates,
+
+    /// <summary>
+    /// Analyses the registry itself, keeps the issues whose fingerprints were given (see <see cref="RegistryFixArguments"/>),
+    /// creates a restore point (stop if it fails), saves a .reg backup in an admin-only folder, then removes them.
+    /// </summary>
+    CleanRegistry,
 }
 
 /// <summary>Exit codes shared by the helper and the app.</summary>

@@ -64,6 +64,12 @@ public sealed record RegistryIssue(
     public string Id => string.Join('|', Targets.Select(t => $"{t.Root}:{t.KeyPath}:{t.ValueName}"));
 
     public RegistryTarget Location => Targets[0];
+
+    /// <summary>
+    /// Short fingerprint of <see cref="Id"/> (12 hex chars). This is all the app sends to the elevated helper:
+    /// the helper analyses the registry itself and only fixes issues it found with the same fingerprint.
+    /// </summary>
+    public string FixId => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Id)))[..12];
 }
 
 /// <summary>Result of a file check. <see cref="Unknown"/> (no access, disk not present) never counts as missing.</summary>
@@ -75,8 +81,24 @@ public enum FileState
 }
 
 /// <summary>Read-only access to the registry, so the rules can be tested without Windows.</summary>
+/// <summary>Registry value types HubWarden can back up (same numbers as Windows).</summary>
+public enum RegKind
+{
+    None = 0,
+    Text = 1,
+    ExpandText = 2,
+    Bytes = 3,
+    DWord = 4,
+    MultiText = 7,
+    QWord = 11,
+    Unknown = -1,
+}
+
 public interface IRegistryView
 {
+    /// <summary>Value with its type, for backups. Null when absent.</summary>
+    (RegKind Kind, object Data)? Raw(RegistryRoot root, string path, string name);
+
     IReadOnlyList<string> SubKeyNames(RegistryRoot root, string path);
 
     IReadOnlyList<string> ValueNames(RegistryRoot root, string path);

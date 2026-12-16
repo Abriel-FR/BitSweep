@@ -87,4 +87,18 @@ public class DriverUpdateArgumentsTests
         Assert.Throws<ArgumentException>(() => DriverUpdateArguments.Pack(["not-a-guid"]));
         Assert.Single(DriverUpdateArguments.Pack(Ids(DriverUpdateArguments.MaxUpdates)).Take(1));
     }
+
+    [Fact]
+    public void Clean_registry_takes_only_fix_fingerprints()
+    {
+        var packed = RegistryFixArguments.Pack(["0123456789ab", "ba9876543210"]);
+        var line = HelperArguments.Build(ElevatedCommand.CleanRegistry, packed);
+
+        Assert.Equal("CleanRegistry \"0123456789ab,ba9876543210\"", line);
+        Assert.True(HelperArguments.TryParse(["CleanRegistry", .. packed], out var command, out var args));
+        Assert.Equal(ElevatedCommand.CleanRegistry, command);
+        Assert.True(RegistryFixArguments.TryUnpack(args, out var ids));
+        Assert.Equal(["0123456789ab", "ba9876543210"], ids);
+        Assert.False(RegistryFixArguments.TryUnpack([@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet"], out _));
+    }
 }

@@ -39,7 +39,60 @@ internal sealed class FakeRegistry : IRegistryView
     public object? Value(RegistryRoot root, string path, string name) =>
         _keys.TryGetValue(Key(root, path), out var values) && values.TryGetValue(name, out var value) ? value : null;
 
+    public (RegKind Kind, object Data)? Raw(RegistryRoot root, string path, string name) => Value(root, path, name) switch
+    {
+        null => null,
+        string text => (RegKind.Text, text),
+        int number => (RegKind.DWord, number),
+        long number => (RegKind.QWord, number),
+        string[] lines => (RegKind.MultiText, lines),
+        byte[] bytes => (RegKind.Bytes, bytes),
+        var other => (RegKind.Unknown, other),
+    };
+
+    public bool Exists(RegistryRoot root, string path) => _keys.ContainsKey(Key(root, path));
+
+    public void Remove(RegistryRoot root, string path)
+    {
+        var key = Key(root, path);
+        foreach (var k in _keys.Keys.Where(k => k.Equals(key, StringComparison.OrdinalIgnoreCase) || k.StartsWith(key + "\\", StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            _keys.Remove(k);
+        }
+    }
+
+    public void RemoveValue(RegistryRoot root, string path, string name)
+    {
+        if (_keys.TryGetValue(Key(root, path), out var values))
+        {
+            values.Remove(name);
+        }
+    }
+
     private static string Key(RegistryRoot root, string path) => $"{root}:{path}";
+}
+
+internal sealed class FakeEditor(FakeRegistry registry) : IRegistryEditor
+{
+    public List<string> Calls { get; } = [];
+
+    public void DeleteKeyTree(RegistryRoot root, string path)
+    {
+        Calls.Add($"delete key {path}");
+        registry.Remove(root, path);
+    }
+
+    public void DeleteValue(RegistryRoot root, string path, string name)
+    {
+        Calls.Add($"delete value {path} {name}");
+        registry.RemoveValue(root, path, name);
+    }
+
+    public void SetString(RegistryRoot root, string path, string name, string value)
+    {
+        Calls.Add($"set {path} {name}={value}");
+        registry.Set(root, path, name, value);
+    }
 }
 
 internal sealed class FakeFiles(params string[] existing) : IFileProbe

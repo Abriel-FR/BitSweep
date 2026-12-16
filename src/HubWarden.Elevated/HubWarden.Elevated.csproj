@@ -20,5 +20,7 @@
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
     <!-- Windows Update driver install (AOT-safe IDispatch client, no network code of its own). -->
     <ProjectReference Include="..\HubWarden.Modules.Drivers\HubWarden.Modules.Drivers.csproj" />
+    <!-- Registry clean-up: re-analyses with the same rules as the app, backs up, then removes. -->
+    <ProjectReference Include="..\HubWarden.Modules.Registry\HubWarden.Modules.Registry.csproj" />
   </ItemGroup>
 </Project>

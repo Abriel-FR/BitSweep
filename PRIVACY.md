@@ -24,7 +24,7 @@ An offline mode and the full list of contacted domains will be available in Sett
 
 ## What stays on your computer
 
-Scan results, settings and logs are stored only in `%LOCALAPPDATA%\HubWarden`. Uninstalling HubWarden removes the program;
+Scan results, settings and logs are stored only in `%LOCALAPPDATA%\HubWarden`. The activity journal (`logs` folder, one file per day, kept 7 days) records what ran, how long it took, counts and errors: no file names, paths or program names. Uninstalling HubWarden removes the program;
 you can delete that folder to remove all its data.
 
 ## Changes to your system

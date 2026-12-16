@@ -1,5 +1,6 @@
 using HubWarden.Core.Elevation;
 using HubWarden.Core.Files;
+using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Core.Restore;
 using HubWarden.Modules.Cve;
@@ -28,6 +29,7 @@ public partial class App : Application
         DebugSettings.XamlResourceReferenceFailed += (_, e) => CrashLog.Write($"XAML resource reference failed: {e.Message}");
         DebugSettings.BindingFailed += (_, e) => CrashLog.Write($"Binding failed: {e.Message}");
         Services = ConfigureServices();
+        AppLog.Start(AppLog.DefaultFolder, TimeProvider.System, SettingsViewModel.Version);
     }
 
     public static IServiceProvider Services { get; private set; } = null!;

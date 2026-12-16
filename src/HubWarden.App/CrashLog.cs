@@ -11,6 +11,11 @@ internal static class CrashLog
 
     public static void Write(object? exception)
     {
+        if (exception is Exception error)
+        {
+            Core.Logging.AppLog.Current.Error("app", "unhandled exception", error);
+        }
+
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

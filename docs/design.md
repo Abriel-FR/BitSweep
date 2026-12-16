@@ -43,6 +43,14 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
 - Lists: two lines per row (name + status on the right, then grey metadata), selected row = inset fill + 2 px Azur bar.
 - Score rings: 0-69 critical, 70-84 warning, 85-100 good.
 
+## Settings pages
+Sections, not cards (like GitHub or Office settings). Reference: "Paramètres v2" board of the design canvas.
+- Left sub-menu with one entry per section, selected entry = inset fill + 3 px Azur bar; the content scrolls in one column (max 720 px).
+- Section header: small Azur diamond (10 px, echoes the logo eye) + title 20 px semibold, one grey line of explanation,
+  then a 2 px separator: Azur for the first 72 px, `HwCardStroke` for the rest.
+- Rows: title + grey description on the left, control on the right (toggle, segmented choice, button), 1 px hairline between rows.
+- Destructive buttons (reset) use the critical text colour with a faint critical border. No cards inside a section.
+
 ## Logo
 "H-Gate" mark: an open faceted hexagon whose two inner bars form an H, with a diamond eye in the middle.
 Bars in Azur, eye in Ice White (dark) or Graphite `#30343C` (light). Logotype: Rajdhani Bold, "Hub" + "Warden" in Azur.

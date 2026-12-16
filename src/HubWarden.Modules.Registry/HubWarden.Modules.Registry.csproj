@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- "Registry" tab. Business logic only: the XAML page lives in HubWarden.App/Views. -->
+  <!-- "Registry" tab: security hygiene (orphan references and unusual persistence). Business logic only:
+       the XAML page lives in HubWarden.App/Views. Plain net10.0 so the rules are unit-tested on any OS;
+       Windows calls are guarded ([SupportedOSPlatform]) and AOT-safe so the elevated helper can reuse them. -->
   <PropertyGroup>
-    <TargetFramework>$(HubWardenWindowsTfm)</TargetFramework>
-    <SupportedOSPlatformVersion>$(HubWardenMinWindows)</SupportedOSPlatformVersion>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />

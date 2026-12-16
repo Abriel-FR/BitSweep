@@ -1,0 +1,84 @@
+using System.Collections;
+using System.Runtime.Versioning;
+using System.Security;
+using Microsoft.Win32;
+
+namespace HubWarden.Modules.Registry;
+
+/// <summary>Reads the real registry (64-bit view), read-only. Keys that cannot be opened are treated as empty.</summary>
+[SupportedOSPlatform("windows")]
+public sealed class WindowsRegistryView : IRegistryView
+{
+    public IReadOnlyList<string> SubKeyNames(RegistryRoot root, string path) =>
+        Read(root, path, key => key.GetSubKeyNames(), []);
+
+    public IReadOnlyList<string> ValueNames(RegistryRoot root, string path) =>
+        Read(root, path, key => key.GetValueNames(), []);
+
+    public object? Value(RegistryRoot root, string path, string name) =>
+        Read<object?>(root, path, key => key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames), null);
+
+    private static T Read<T>(RegistryRoot root, string path, Func<RegistryKey, T> read, T fallback)
+    {
+        try
+        {
+            using var hive = RegistryKey.OpenBaseKey(
+                root == RegistryRoot.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine,
+                RegistryView.Registry64);
+            using var key = hive.OpenSubKey(path, writable: false);
+            return key is null ? fallback : read(key);
+        }
+        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return fallback;
+        }
+    }
+}
+
+/// <summary>
+/// File checks that only say "missing" when Windows says so (file or folder not found).
+/// No access, a disk that is not plugged in or any other error is <see cref="FileState.Unknown"/>.
+/// </summary>
+public sealed class FileProbe : IFileProbe
+{
+    public FileState Probe(string path)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(path);
+            if (string.IsNullOrEmpty(root) || !Directory.Exists(root))
+            {
+                return FileState.Unknown;
+            }
+
+            _ = File.GetAttributes(path);
+            return FileState.Exists;
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return FileState.Missing;
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException or ArgumentException or NotSupportedException)
+        {
+            return FileState.Unknown;
+        }
+    }
+}
+
+public static class WindowsEnvironment
+{
+    /// <summary>Current process environment variables, used to expand %VARIABLES% in registry values.</summary>
+    public static IReadOnlyDictionary<string, string> Read()
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables())
+        {
+            if (entry.Key is string key && entry.Value is string value)
+            {
+                result[key] = value;
+            }
+        }
+
+        return result;
+    }
+}

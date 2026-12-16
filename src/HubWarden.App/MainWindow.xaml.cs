@@ -3,6 +3,7 @@ using HubWarden.Presentation;
 using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Disk;
 using HubWarden.Presentation.Drivers;
+using HubWarden.Presentation.Registry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -18,9 +19,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private readonly DiskViewModel _disk;
     private readonly DriversViewModel _drivers;
     private readonly VulnerabilitiesViewModel _vulnerabilities;
+    private readonly RegistryViewModel _registry;
 
-    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities)
+    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry)
     {
+        _registry = registry;
         _vulnerabilities = vulnerabilities;
         _shell = shell;
         _disk = disk;
@@ -104,6 +107,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         if (args.SelectedItemContainer?.Tag is "cve")
         {
             ContentFrame.Navigate(typeof(VulnerabilitiesPage), _vulnerabilities, transition);
+            return;
+        }
+
+        if (args.SelectedItemContainer?.Tag is "registry")
+        {
+            ContentFrame.Navigate(typeof(RegistryPage), _registry, transition);
             return;
         }
 

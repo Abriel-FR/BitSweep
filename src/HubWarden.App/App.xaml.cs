@@ -12,6 +12,7 @@ using HubWarden.Presentation;
 using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Disk;
 using HubWarden.Presentation.Drivers;
+using HubWarden.Presentation.Registry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 
@@ -46,7 +47,8 @@ public partial class App : Application
         services.AddSingleton(TimeProvider.System);
 
         // One line per tab. Modules are registered statically on purpose (no plugin loading).
-        services.AddSingleton<IFeatureModule, RegistryModule>();
+        services.AddSingleton<RegistryModule>();
+        services.AddSingleton<IFeatureModule>(sp => sp.GetRequiredService<RegistryModule>());
         services.AddSingleton<DiskModule>();
         services.AddSingleton<IFeatureModule>(sp => sp.GetRequiredService<DiskModule>());
         services.AddSingleton<DriversModule>();
@@ -63,6 +65,7 @@ public partial class App : Application
         services.AddSingleton<DiskViewModel>();
         services.AddSingleton<DriversViewModel>();
         services.AddSingleton<VulnerabilitiesViewModel>();
+        services.AddSingleton<RegistryViewModel>();
         services.AddSingleton<MainWindow>();
         return services.BuildServiceProvider();
     }

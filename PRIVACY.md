@@ -13,7 +13,7 @@ Network access happens only when you ask for it (button or scheduled task that y
 | Purpose | Source | What is downloaded |
 | --- | --- | --- |
 | Vulnerabilities (planned, sprint 4) | NVD, CVE.org, CISA KEV | Full public data sets, never a query about a product you have |
-| Driver updates (planned, sprint 3) | Windows Update, through Windows itself | Handled by the Windows Update Agent |
+| Driver updates ("Check for updates" in the Drivers tab) | Windows Update, through Windows itself | Driver offers. The request is made by the Windows Update Agent built into Windows, exactly as in Settings > Windows Update (Windows sends the hardware IDs it needs to find matching drivers). HubWarden adds nothing to it. |
 | New HubWarden version (planned) | GitHub Releases of this repository | Public release information |
 
 Like any download, these servers see a standard web request (your IP address and a generic user agent).

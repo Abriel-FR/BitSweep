@@ -7,6 +7,7 @@ namespace HubWarden.Presentation.Drivers;
 public sealed class DriverRowViewModel(InstalledDriver driver) : ObservableObject
 {
     private DriverStatus _status = driver.HasProblem ? DriverStatus.Problem : DriverStatus.UpToDate;
+    private DriverOffer? _offer;
 
     public InstalledDriver Driver { get; } = driver;
 
@@ -27,7 +28,33 @@ public sealed class DriverRowViewModel(InstalledDriver driver) : ObservableObjec
 
     public string ProblemText => DriverText.Problem(Driver.ProblemCode);
 
-    public string SourceText => Driver.IsInbox ? "Included with Windows" : "Installed driver package";
+    public string SourceText => Offer is not null
+        ? "Windows Update (signed by Microsoft)"
+        : Driver.IsInbox ? "Included with Windows" : "Installed driver package";
+
+    /// <summary>Newer driver offered by Windows Update, if any.</summary>
+    public DriverOffer? Offer
+    {
+        get => _offer;
+        set
+        {
+            if (SetProperty(ref _offer, value))
+            {
+                OnPropertyChanged(nameof(HasOffer));
+                OnPropertyChanged(nameof(OfferedText));
+                OnPropertyChanged(nameof(SourceText));
+                Status = Driver.HasProblem ? DriverStatus.Problem
+                    : value is not null ? DriverStatus.UpdateAvailable
+                    : DriverStatus.UpToDate;
+            }
+        }
+    }
+
+    public bool HasOffer => Offer is not null;
+
+    public string OfferedText => Offer is null
+        ? string.Empty
+        : string.Join(" · ", new[] { Offer.Version, DriverDate.Format(Offer.Date) }.Where(s => s.Length > 0));
 
     public DriverStatus Status
     {

@@ -24,6 +24,7 @@ internal static unsafe partial class DeviceInventory
 
     private static readonly DevPropKey DeviceDesc = new(DeviceKeys, 2);
     private static readonly DevPropKey HardwareIds = new(DeviceKeys, 3);
+    private static readonly DevPropKey CompatibleIds = new(DeviceKeys, 4);
     private static readonly DevPropKey Manufacturer = new(DeviceKeys, 13);
     private static readonly DevPropKey FriendlyName = new(DeviceKeys, 14);
     private static readonly DevPropKey DriverDate = new(DriverKeys, 2);
@@ -78,7 +79,7 @@ internal static unsafe partial class DeviceInventory
         var name = FirstNonEmpty(String(set, data, FriendlyName), String(set, data, DeviceDesc), String(set, data, DriverDesc));
         var inf = Path.GetFileName(String(set, data, DriverInfPath));
         var date = Property(set, data, DriverDate, DevpropTypeFileTime) is { } d ? DevicePropertyParser.ReadFileTimeDate(d) : null;
-        var ids = Property(set, data, HardwareIds, DevpropTypeStringList) is { } h ? DevicePropertyParser.ReadStringList(h) : [];
+        var ids = StringList(set, data, HardwareIds).Concat(StringList(set, data, CompatibleIds)).ToArray();
 
         return new InstalledDriver(
             InstanceId: String(set, data, InstanceId),
@@ -105,6 +106,9 @@ internal static unsafe partial class DeviceInventory
 
         return string.Empty;
     }
+
+    private static IReadOnlyList<string> StringList(nint set, SpDevInfoData* data, DevPropKey key) =>
+        Property(set, data, key, DevpropTypeStringList) is { } bytes ? DevicePropertyParser.ReadStringList(bytes) : [];
 
     private static string String(nint set, SpDevInfoData* data, DevPropKey key) =>
         Property(set, data, key, DevpropTypeString) is { } bytes ? DevicePropertyParser.ReadString(bytes) : string.Empty;

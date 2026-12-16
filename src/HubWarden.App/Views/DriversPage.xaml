@@ -13,6 +13,10 @@
       <Setter Property="Height" Value="34" />
       <Setter Property="Padding" Value="14,0" />
       <Setter Property="FontSize" Value="13" />
+      <!-- Off = outline, on = Azur fill (system accent, overridden by the theme). -->
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{ThemeResource HwCardStrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style x:Key="KpiNumberStyle" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe UI Variable Display" />
@@ -86,28 +90,44 @@
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
       <Border Style="{StaticResource CardStyle}" Padding="16,14">
-        <StackPanel Orientation="Horizontal" Spacing="14">
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.DriverCount, Mode=OneWay}" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-          <TextBlock Style="{StaticResource KpiLabelStyle}" Text="drivers installed" />
-        </StackPanel>
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="drivers installed" />
+        </Grid>
       </Border>
       <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16,14">
-        <StackPanel Orientation="Horizontal" Spacing="14">
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.UpToDateCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusGoodBrush}" />
-          <TextBlock Style="{StaticResource KpiLabelStyle}" Text="up to date" />
-        </StackPanel>
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="up to date" />
+        </Grid>
       </Border>
       <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="16,14">
-        <StackPanel Orientation="Horizontal" Spacing="14">
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.UpdateCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusWarningBrush}" />
-          <TextBlock Style="{StaticResource KpiLabelStyle}" Text="updates on Windows Update" />
-        </StackPanel>
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="updates on Windows Update" />
+        </Grid>
       </Border>
       <Border Grid.Column="3" Style="{StaticResource CardStyle}" Padding="16,14">
-        <StackPanel Orientation="Horizontal" Spacing="14">
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.ProblemCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusCriticalTextBrush}" />
-          <TextBlock Style="{StaticResource KpiLabelStyle}" Text="devices with a problem" />
-        </StackPanel>
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="devices with a problem" />
+        </Grid>
       </Border>
     </Grid>
 
@@ -162,9 +182,15 @@
               ItemsSource="{x:Bind ViewModel.Rows}"
               SelectionMode="Single"
               SelectionChanged="OnRowSelected">
+            <!-- Selected row (docs/design.md): Azur tint; WinUI draws the Azur bar on the left. -->
+            <ListView.Resources>
+              <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="{ThemeResource SystemAccentColor}" Opacity="0.18" />
+              <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.24" />
+              <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.28" />
+            </ListView.Resources>
             <ListView.ItemTemplate>
               <DataTemplate x:DataType="vm:DriverRowViewModel">
-                <Grid ColumnSpacing="14" Padding="0,8">
+                <Grid ColumnSpacing="14" Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource HwCardStrokeBrush}">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />

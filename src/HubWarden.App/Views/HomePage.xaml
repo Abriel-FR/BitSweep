@@ -40,9 +40,48 @@
       <!-- Machine summary (read locally). -->
       <Grid x:Name="TopRow" ColumnSpacing="16">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="2*" />
+          <ColumnDefinition Width="3*" />
         </Grid.ColumnDefinitions>
-        <Border x:Name="MachineCard" Style="{StaticResource CardStyle}" Padding="20">
+
+        <!-- Health score: ring coloured by docs/design.md thresholds, and the actions that would raise it. -->
+        <Border Style="{StaticResource CardStyle}" Padding="20">
+          <Grid ColumnSpacing="24">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid Width="132" Height="132" VerticalAlignment="Top">
+              <ProgressRing Width="132" Height="132" IsIndeterminate="False" Maximum="100" Value="100" Foreground="{ThemeResource HwCardInsetBrush}" />
+              <ProgressRing Width="132" Height="132" IsIndeterminate="False" Maximum="100" Value="{x:Bind ViewModel.ScoreValue, Mode=OneWay}"
+                  Foreground="{ThemeResource HwStatusGoodBrush}" Visibility="{x:Bind ViewModel.IsScoreGood, Mode=OneWay}" />
+              <ProgressRing Width="132" Height="132" IsIndeterminate="False" Maximum="100" Value="{x:Bind ViewModel.ScoreValue, Mode=OneWay}"
+                  Foreground="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind ViewModel.IsScoreWarning, Mode=OneWay}" />
+              <ProgressRing Width="132" Height="132" IsIndeterminate="False" Maximum="100" Value="{x:Bind ViewModel.ScoreValue, Mode=OneWay}"
+                  Foreground="{ThemeResource HwStatusCriticalBrush}" Visibility="{x:Bind ViewModel.IsScoreCritical, Mode=OneWay}" />
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="{x:Bind ViewModel.ScoreText, Mode=OneWay}" HorizontalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="SemiBold" FontSize="40" />
+                <TextBlock Text="/ 100" HorizontalAlignment="Center" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              </StackPanel>
+            </Grid>
+            <StackPanel Grid.Column="1" Spacing="6">
+              <TextBlock Text="Overall score" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <TextBlock Text="{x:Bind ViewModel.ScoreLabel, Mode=OneWay}" FontSize="22" FontWeight="SemiBold" />
+              <TextBlock Text="{x:Bind ViewModel.ScoreDetail, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.TopActions, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="home:HealthAction">
+                    <HyperlinkButton Padding="0,2" Click="OnActionClick" Tag="{x:Bind TabId}">
+                      <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
+                    </HyperlinkButton>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Border x:Name="MachineCard" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="20">
           <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />

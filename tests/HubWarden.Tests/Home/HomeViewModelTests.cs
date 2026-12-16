@@ -47,6 +47,10 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.Equal("Critical", vm.VulnerabilityKind);
         Assert.Equal("Users", Assert.Single(vm.TopFolders).Name);
         Assert.Equal("Critical", Assert.Single(vm.LatestFlaws).Kind);
+        // Exploited flaw 15 + other vulnerable program 5 + 12 registry leftovers 2.
+        Assert.Equal("78", vm.ScoreText);
+        Assert.True(vm.IsScoreWarning);
+        Assert.Equal("3 actions would bring you to 100.", vm.ScoreDetail);
         Assert.True(File.Exists(_cache));
         Assert.Equal(43, HealthStore.Load(_cache).Drivers?.Total);
     }

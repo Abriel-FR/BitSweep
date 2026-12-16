@@ -27,6 +27,13 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     {
         _home = home;
         _home.Navigate = SelectTab;
+        _home.PropertyChanged += (_, e) =>
+        {
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(HomeViewModel.TabKinds))
+            {
+                UpdateHealthDots();
+            }
+        };
         _registry = registry;
         _vulnerabilities = vulnerabilities;
         _shell = shell;
@@ -137,6 +144,25 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         if (args.SelectedItemContainer?.Tag is string id && _shell.Find(id) is { } module)
         {
             ContentFrame.Navigate(typeof(ModulePage), module, transition);
+        }
+    }
+
+    // Health dot next to each tab (docs/design.md), from the home page score. A counter badge wins over the dot.
+    private void UpdateHealthDots()
+    {
+        foreach (var item in Nav.MenuItems.OfType<NavigationViewItem>())
+        {
+            if (item.Tag is not string id || (item.InfoBadge is { Value: > 0 }))
+            {
+                continue;
+            }
+
+            item.InfoBadge = _home.TabKinds.TryGetValue(id, out var kind) && kind is "Warning" or "Critical"
+                ? new InfoBadge
+                {
+                    Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[kind == "Critical" ? "HwStatusCriticalBrush" : "HwStatusWarningBrush"],
+                }
+                : null;
         }
     }
 

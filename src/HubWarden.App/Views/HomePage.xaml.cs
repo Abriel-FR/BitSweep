@@ -20,5 +20,13 @@ public sealed partial class HomePage : Page
         await ViewModel.EnsureLoadedAsync();
     }
 
+    private void OnActionClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string tab })
+        {
+            ViewModel.OpenTabCommand.Execute(tab);
+        }
+    }
+
     public static Visibility Not(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 }

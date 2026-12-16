@@ -61,4 +61,21 @@ public class TreemapTests
     [InlineData("setup.exe", FileFamily.Program)]
     [InlineData("noextension", FileFamily.Other)]
     public void Families_come_from_the_extension(string name, FileFamily expected) => Assert.Equal(expected, FileFamilies.Of(name));
+
+    [Fact]
+    public async Task FindTile_returns_the_item_or_its_closest_drawn_parent()
+    {
+        using var t = new TempTree();
+        t.File("dir/big.bin", 100_000);
+        t.File("dir/tiny.bin", 1);
+        var root = await DiskScanner.ScanAsync(t.Root, null, null, TestContext.Current.CancellationToken);
+        var tiles = TreemapLayout.Build(root, 200, 200, minSide: 4);
+        var dir = root.Children[0];
+        var big = dir.Children[0];
+        var tiny = dir.Children[1];
+
+        Assert.Same(big, TreemapLayout.FindTile(tiles, big)?.Node);
+        Assert.Same(dir, TreemapLayout.FindTile(tiles, tiny)?.Node);
+        Assert.Null(TreemapLayout.FindTile(tiles, null));
+    }
 }

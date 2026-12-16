@@ -22,6 +22,7 @@ internal static class Program
             return (int)(command switch
             {
                 ElevatedCommand.CreateRestorePoint => RestorePoint.Create(arguments),
+                ElevatedCommand.InstallDriverUpdates => DriverUpdates.Install(arguments),
                 _ => ElevationExitCode.UnknownCommand,
             });
         }

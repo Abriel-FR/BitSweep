@@ -17,7 +17,8 @@ Client and discussions are in French; code, comments and commits in English.
   Downloads from official sources are allowed, but never send installed software, drivers, paths or IDs in requests:
   fetch whole public feeds (e.g. CVE/NVD/KEV data sets) and match locally. Windows Update driver lookups go through the OS (WUA).
 - UI never elevated. New admin action = new `ElevatedCommand` value + handler in the helper + test in `HelperArgumentsTests`.
-- Any system change: call `IRestorePointService.CreateAsync` first and stop on failure.
+- Any system change: call `IRestorePointService.CreateAsync` first and stop on failure. An elevated command
+  that changes the system may instead create the restore point itself first (one UAC prompt), e.g. `InstallDriverUpdates`.
 - No background process/service. No reflection/plugin loading: register modules in `App.xaml.cs`.
 - Package versions only in `Directory.Packages.props`. Warnings are errors. NuGet audit fails on vulnerable packages.
 - Pin GitHub Actions by SHA.

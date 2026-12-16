@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Small elevated helper (runs as administrator through UAC).
-    Security rules: no UI, no network, no plugin loading, closed list of commands
+    Security rules: no UI, no network of its own (driver installs go through Windows Update), no plugin loading, closed list of commands
     (Core/Elevation/ElevatedCommand.cs), arguments validated before use.
   -->
   <PropertyGroup>
@@ -18,5 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
+    <!-- Windows Update driver install (AOT-safe IDispatch client, no network code of its own). -->
+    <ProjectReference Include="..\HubWarden.Modules.Drivers\HubWarden.Modules.Drivers.csproj" />
   </ItemGroup>
 </Project>

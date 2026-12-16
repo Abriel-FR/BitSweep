@@ -20,8 +20,43 @@ public sealed partial class DriversPage : Page
         ViewModel = (DriversViewModel)e.Parameter;
         base.OnNavigatedTo(e);
         SyncFilterButtons();
+        ViewModel.ConfirmInstallAsync = ConfirmInstallAsync;
         await ViewModel.EnsureLoadedAsync();
         RowList.SelectedItem = ViewModel.SelectedRow;
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        ViewModel.ConfirmInstallAsync = null;
+        base.OnNavigatedFrom(e);
+    }
+
+    public static InfoBarSeverity ToSeverity(InstallResultKind kind) => kind switch
+    {
+        InstallResultKind.Success => InfoBarSeverity.Success,
+        InstallResultKind.Warning => InfoBarSeverity.Warning,
+        InstallResultKind.Error => InfoBarSeverity.Error,
+        _ => InfoBarSeverity.Informational,
+    };
+
+    private async Task<bool> ConfirmInstallAsync(int count)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = count == 1 ? "Install 1 driver update?" : $"Install {count} driver updates?",
+            Content = new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                Text = "HubWarden first creates a System Restore point. If that fails, nothing is installed. "
+                    + "Then Windows downloads the drivers from Windows Update (signed by Microsoft) and installs them.\n\n"
+                    + "Windows will ask for administrator permission. Some devices may flicker or disconnect for a moment.",
+            },
+            PrimaryButtonText = "Install",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     private void OnFilterClick(object sender, RoutedEventArgs e)

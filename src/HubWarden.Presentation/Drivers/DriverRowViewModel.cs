@@ -8,6 +8,7 @@ public sealed class DriverRowViewModel(InstalledDriver driver) : ObservableObjec
 {
     private DriverStatus _status = driver.HasProblem ? DriverStatus.Problem : DriverStatus.UpToDate;
     private DriverOffer? _offer;
+    private bool _isChecked;
 
     public InstalledDriver Driver { get; } = driver;
 
@@ -43,6 +44,7 @@ public sealed class DriverRowViewModel(InstalledDriver driver) : ObservableObjec
                 OnPropertyChanged(nameof(HasOffer));
                 OnPropertyChanged(nameof(OfferedText));
                 OnPropertyChanged(nameof(SourceText));
+                IsChecked = value is not null;
                 Status = Driver.HasProblem ? DriverStatus.Problem
                     : value is not null ? DriverStatus.UpdateAvailable
                     : DriverStatus.UpToDate;
@@ -51,6 +53,13 @@ public sealed class DriverRowViewModel(InstalledDriver driver) : ObservableObjec
     }
 
     public bool HasOffer => Offer is not null;
+
+    /// <summary>Ticked for "Install N updates". Only lines with an offer can be ticked; ticked by default.</summary>
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set => SetProperty(ref _isChecked, value && Offer is not null);
+    }
 
     public string OfferedText => Offer is null
         ? string.Empty

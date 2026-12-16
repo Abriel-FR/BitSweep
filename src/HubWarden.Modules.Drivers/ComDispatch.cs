@@ -13,6 +13,8 @@ internal sealed unsafe partial class ComDispatch : IDisposable
 {
     private const ushort DispatchMethodOrGet = 0x1 | 0x2;
     private const ushort DispatchPropertyPut = 0x4;
+    private const ushort DispatchPropertyPutRef = 0x8;
+    private const int MemberNotFound = unchecked((int)0x80020003);
     private const int DispIdPropertyPut = -3;
     private const int DispatchException = unchecked((int)0x80020009);
     private const uint ClsctxInprocAndLocalServer = 0x1 | 0x4;
@@ -62,7 +64,18 @@ internal sealed unsafe partial class ComDispatch : IDisposable
         }
     }
 
-    public void Put(string name, object value) => Invoke(name, DispatchPropertyPut, [value]);
+    /// <summary>Sets a property. Object values may need "put by reference" depending on the server.</summary>
+    public void Put(string name, object value)
+    {
+        try
+        {
+            Invoke(name, DispatchPropertyPut, [value]);
+        }
+        catch (Exception ex) when (value is ComDispatch && ex.HResult == MemberNotFound)
+        {
+            Invoke(name, DispatchPropertyPutRef, [value]);
+        }
+    }
 
     public void Dispose()
     {
@@ -96,12 +109,13 @@ internal sealed unsafe partial class ComDispatch : IDisposable
         }
 
         var putId = DispIdPropertyPut;
+        var isPut = flags is DispatchPropertyPut or DispatchPropertyPutRef;
         var parameters = new DispParams
         {
             Arguments = args,
-            NamedArguments = flags == DispatchPropertyPut ? &putId : null,
+            NamedArguments = isPut ? &putId : null,
             ArgumentCount = (uint)arguments.Length,
-            NamedArgumentCount = flags == DispatchPropertyPut ? 1u : 0u,
+            NamedArgumentCount = isPut ? 1u : 0u,
         };
 
         Variant result = default;

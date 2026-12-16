@@ -13,6 +13,11 @@ public static partial class WindowsUpdateClient
     public const string DriverCriteria = "IsInstalled=0 and Type='Driver' and IsHidden=0";
 
     private static readonly Guid UpdateSessionClassId = new("4CB43D7F-7EEE-4906-8698-60DA1C38F2FE");
+    private static readonly Guid UpdateCollectionClassId = new("13639463-00DB-4646-803D-528026140D88");
+
+    // OperationResultCode (wuapi.h).
+    private const int ResultSucceeded = 2;
+    private const int ResultSucceededWithErrors = 3;
 
     /// <summary>Asks Windows Update which driver updates apply to this PC. Can take a minute or two.</summary>
     public static Task<IReadOnlyList<DriverOffer>> SearchDriversAsync() => RunInMultithreadedApartment(SearchDrivers);
@@ -40,6 +45,65 @@ public static partial class WindowsUpdateClient
         }
 
         return offers;
+    }
+
+    /// <summary>
+    /// Downloads and installs the given driver updates through Windows Update. Needs administrator
+    /// rights: only called by the elevated helper, after it created a restore point. The updates are
+    /// searched again here, so only what Windows Update itself offers can be installed.
+    /// </summary>
+    public static Task<DriverInstallOutcome> InstallDriversAsync(IReadOnlyCollection<string> updateIds) =>
+        RunInMultithreadedApartment(() => InstallDrivers(updateIds));
+
+    private static DriverInstallOutcome InstallDrivers(IReadOnlyCollection<string> updateIds)
+    {
+        var wanted = new HashSet<string>(updateIds, StringComparer.OrdinalIgnoreCase);
+        using var session = ComDispatch.Create(UpdateSessionClassId);
+        using var searcher = session.Object("CreateUpdateSearcher");
+        using var result = searcher.Object("Search", DriverCriteria);
+        using var updates = result.Object("Updates");
+        using var selection = ComDispatch.Create(UpdateCollectionClassId);
+        var count = updates.Int("Count");
+        var picked = 0;
+        for (var i = 0; i < count; i++)
+        {
+            using var update = updates.Object("Item", i);
+            using var identity = update.Object("Identity");
+            if (!wanted.Contains(identity.String("UpdateID")))
+            {
+                continue;
+            }
+
+            if (!update.Bool("EulaAccepted"))
+            {
+                update.Call("AcceptEula");
+            }
+
+            selection.Call("Add", update);
+            picked++;
+        }
+
+        if (picked == 0)
+        {
+            return DriverInstallOutcome.NothingToInstall;
+        }
+
+        using var downloader = session.Object("CreateUpdateDownloader");
+        downloader.Put("Updates", selection);
+        downloader.Call("Download");
+
+        using var installer = session.Object("CreateUpdateInstaller");
+        installer.Put("Updates", selection);
+        using var installation = installer.Object("Install");
+        var code = installation.Int("ResultCode");
+        var reboot = installation.Bool("RebootRequired");
+        return code switch
+        {
+            ResultSucceeded when picked < wanted.Count => DriverInstallOutcome.PartlyInstalled,
+            ResultSucceeded => reboot ? DriverInstallOutcome.InstalledRebootRequired : DriverInstallOutcome.Installed,
+            ResultSucceededWithErrors => DriverInstallOutcome.PartlyInstalled,
+            _ => DriverInstallOutcome.Failed,
+        };
     }
 
     /// <summary>Plain-English text for the Windows Update errors users actually meet.</summary>

@@ -46,7 +46,7 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
 
 ## Shell
 - Title bar: logo mark + "Hub" / "Warden" (Azur) wordmark. No Mica: flat `HwNavBackgroundBrush` behind the pane, `HwBackgroundBrush` behind pages.
-- Left menu in mockup order (Disk, Drivers, CVE, Registry; Home arrives in sprint 5). Selected item = inset fill + Azur bar.
+- Left menu in mockup order (Home, Disk, Drivers, CVE, Registry); Home opens at launch. Selected item = inset fill + Azur bar.
 - Tab counters use `InfoBadge` (e.g. driver updates found). Health dots per tab come with the health score (sprint 5).
 - "100% local" card above Settings. NavigationView brushes are overridden in `HubWardenTheme.xaml`.
 

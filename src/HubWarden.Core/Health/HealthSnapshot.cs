@@ -1,0 +1,52 @@
+namespace HubWarden.Core.Health;
+
+/// <summary>Hardware and Windows summary, read locally (registry and Windows APIs). Never sent anywhere.</summary>
+public sealed record MachineInfo(
+    string ComputerName,
+    string OperatingSystem,
+    string Processor,
+    string Graphics,
+    long MemoryBytes,
+    IReadOnlyList<DiskSpace> Disks);
+
+public sealed record DiskSpace(string Root, long TotalBytes, long FreeBytes)
+{
+    public long UsedBytes => TotalBytes - FreeBytes;
+
+    public double UsedRatio => TotalBytes <= 0 ? 0 : (double)UsedBytes / TotalBytes;
+}
+
+/// <summary>Reads the machine summary. Implemented in HubWarden.Platform.</summary>
+public interface ISystemInfo
+{
+    MachineInfo ReadMachine();
+}
+
+public sealed record FolderSize(string Path, long Bytes);
+
+public sealed record DiskHealth(DateTimeOffset CheckedAt, string Root, long UsedBytes, long TotalBytes, IReadOnlyList<FolderSize> TopFolders)
+{
+    public double UsedRatio => TotalBytes <= 0 ? 0 : (double)UsedBytes / TotalBytes;
+}
+
+public sealed record DriverHealth(DateTimeOffset CheckedAt, int Total, int Problems, int Old);
+
+public sealed record FlawItem(string Program, string CveId, string Severity, string Summary, bool Exploited);
+
+/// <summary>Sure flaws only ("To check" matches are counted apart and never lower the score).</summary>
+public sealed record VulnerabilityHealth(
+    DateTimeOffset CheckedAt,
+    DateTimeOffset? DatabaseDate,
+    int Programs,
+    int Exploited,
+    int ToCheck,
+    IReadOnlyList<FlawItem> Latest);
+
+public sealed record RegistryHealth(DateTimeOffset CheckedAt, int Safe, int ToCheck, int Hijackable);
+
+/// <summary>Last results shown on the home page, kept in %LOCALAPPDATA%\HubWarden\health.json.</summary>
+public sealed record HealthSnapshot(
+    DiskHealth? Disk = null,
+    DriverHealth? Drivers = null,
+    VulnerabilityHealth? Vulnerabilities = null,
+    RegistryHealth? Registry = null);

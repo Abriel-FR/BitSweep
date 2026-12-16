@@ -205,20 +205,20 @@ public static class NvdFeedReader
                 continue;
             }
 
-            foreach (var match in nodes.Where(n => n.Negate != true).SelectMany(n => n.CpeMatch ?? []).Where(m => m.Vulnerable))
-            {
-                if (CpeName.Parse(match.Criteria) is { Part: 'a' } cpe)
-                {
-                    result.Add(new AffectedRange(
-                        cpe.Vendor,
-                        cpe.Product,
-                        cpe.Version,
-                        match.VersionStartIncluding ?? string.Empty,
-                        match.VersionStartExcluding ?? string.Empty,
-                        match.VersionEndIncluding ?? string.Empty,
-                        match.VersionEndExcluding ?? string.Empty));
-                }
-            }
+            result.AddRange(nodes
+                .Where(n => n.Negate != true)
+                .SelectMany(n => n.CpeMatch ?? [])
+                .Where(m => m.Vulnerable)
+                .Select(m => (Match: m, Cpe: CpeName.Parse(m.Criteria)))
+                .Where(p => p.Cpe is { Part: 'a' })
+                .Select(p => new AffectedRange(
+                    p.Cpe!.Vendor,
+                    p.Cpe.Product,
+                    p.Cpe.Version,
+                    p.Match.VersionStartIncluding ?? string.Empty,
+                    p.Match.VersionStartExcluding ?? string.Empty,
+                    p.Match.VersionEndIncluding ?? string.Empty,
+                    p.Match.VersionEndExcluding ?? string.Empty)));
         }
 
         return result;

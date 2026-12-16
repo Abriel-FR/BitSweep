@@ -139,6 +139,7 @@ public sealed class FeedSync(HttpClient http, VulnerabilityStore store, TimeProv
             var rest = new byte[81920];
             while (Read(rest, 0, rest.Length) > 0)
             {
+                // Only hashing what is left: the bytes themselves are not needed.
             }
 
             return Convert.ToHexString(_hash.GetHashAndReset());

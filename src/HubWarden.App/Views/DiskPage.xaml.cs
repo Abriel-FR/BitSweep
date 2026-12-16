@@ -184,17 +184,18 @@ public sealed partial class DiskPage : Page
 
     private IReadOnlyList<TreemapTile> _tiles = [];
 
+    // Keep in sync with the HwTreemap*Color tokens in Themes/HubWardenTheme.xaml (docs/design.md).
     private static readonly Dictionary<FileFamily, Windows.UI.Color> FamilyColors = new()
     {
-        [FileFamily.Video] = Windows.UI.Color.FromArgb(255, 0xE0, 0x6C, 0x5B),
-        [FileFamily.Image] = Windows.UI.Color.FromArgb(255, 0x5B, 0xB0, 0x7A),
-        [FileFamily.Audio] = Windows.UI.Color.FromArgb(255, 0xB0, 0x7C, 0xD8),
-        [FileFamily.Archive] = Windows.UI.Color.FromArgb(255, 0xE3, 0xA9, 0x3B),
-        [FileFamily.Document] = Windows.UI.Color.FromArgb(255, 0x4F, 0x8F, 0xE0),
-        [FileFamily.Program] = Windows.UI.Color.FromArgb(255, 0x3B, 0xB8, 0xC4),
-        [FileFamily.DiskImage] = Windows.UI.Color.FromArgb(255, 0xD8, 0x6B, 0xA8),
-        [FileFamily.System] = Windows.UI.Color.FromArgb(255, 0x7A, 0x86, 0xB8),
-        [FileFamily.Other] = Windows.UI.Color.FromArgb(255, 0xB4, 0xB4, 0xB4),
+        [FileFamily.Video] = Windows.UI.Color.FromArgb(255, 0xE5, 0x7D, 0x70),
+        [FileFamily.Image] = Windows.UI.Color.FromArgb(255, 0x5F, 0xBF, 0x8C),
+        [FileFamily.Audio] = Windows.UI.Color.FromArgb(255, 0xB3, 0x94, 0xE0),
+        [FileFamily.Archive] = Windows.UI.Color.FromArgb(255, 0xDD, 0xB0, 0x53),
+        [FileFamily.Document] = Windows.UI.Color.FromArgb(255, 0x6F, 0x9B, 0xE3),
+        [FileFamily.Program] = Windows.UI.Color.FromArgb(255, 0x46, 0xBD, 0xB4),
+        [FileFamily.DiskImage] = Windows.UI.Color.FromArgb(255, 0xD9, 0x85, 0xB5),
+        [FileFamily.System] = Windows.UI.Color.FromArgb(255, 0x8E, 0x99, 0xBF),
+        [FileFamily.Other] = Windows.UI.Color.FromArgb(255, 0x9A, 0xA2, 0xAE),
     };
 
     private static readonly (FileFamily Family, string Label)[] LegendLabels =

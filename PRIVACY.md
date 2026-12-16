@@ -12,7 +12,7 @@ Network access happens only when you ask for it (button or scheduled task that y
 
 | Purpose | Source | What is downloaded |
 | --- | --- | --- |
-| Vulnerabilities (planned, sprint 4) | NVD, CVE.org, CISA KEV | Full public data sets, never a query about a product you have |
+| Vulnerabilities ("Check for vulnerabilities" in the Vulnerabilities tab) | NVD (`nvd.nist.gov`), CISA (`www.cisa.gov`) | The full public CVE feeds and the full list of actively exploited flaws. Each request names a fixed public file (e.g. the feed for one year), never a product you have. Downloads are checked against NVD's published SHA-256 before use. Matching with your programs happens on your PC. |
 | Driver updates ("Check for updates" in the Drivers tab) | Windows Update, through Windows itself | Driver offers. The request is made by the Windows Update Agent built into Windows, exactly as in Settings > Windows Update (Windows sends the hardware IDs it needs to find matching drivers). HubWarden adds nothing to it. |
 | New HubWarden version (planned) | GitHub Releases of this repository | Public release information |
 

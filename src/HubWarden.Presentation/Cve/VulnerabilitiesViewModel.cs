@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Globalization;
 using HubWarden.Modules.Cve;
+using HubWarden.Modules.Cve.Data;
 
 namespace HubWarden.Presentation.Cve;
 
@@ -9,7 +11,11 @@ namespace HubWarden.Presentation.Cve;
 public sealed class VulnerabilitiesViewModel : ObservableObject
 {
     private readonly Func<CancellationToken, Task<IReadOnlyList<InstalledSoftware>>> _listSoftware;
+    private readonly Func<IProgress<(double Percent, string Status)>, CancellationToken, Task<SyncResult>> _updateDatabase;
     private readonly List<SoftwareRowViewModel> _all = [];
+    private string _databaseText = "Vulnerability database not downloaded yet.";
+    private string _updateError = string.Empty;
+    private double _progress;
     private string _searchText = string.Empty;
     private SoftwareRowViewModel? _selectedRow;
     private string _summary = "Reading installed software...";
@@ -18,17 +24,58 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private bool _isLoaded;
 
     public VulnerabilitiesViewModel(CveModule module)
-        : this(CveModule.ListSoftwareAsync)
+        : this(CveModule.ListSoftwareAsync, (progress, ct) => module!.UpdateDatabaseAsync(progress, ct))
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
     }
 
-    public VulnerabilitiesViewModel(Func<CancellationToken, Task<IReadOnlyList<InstalledSoftware>>> listSoftware)
+    public VulnerabilitiesViewModel(
+        Func<CancellationToken, Task<IReadOnlyList<InstalledSoftware>>> listSoftware,
+        Func<IProgress<(double Percent, string Status)>, CancellationToken, Task<SyncResult>> updateDatabase)
     {
         _listSoftware = listSoftware;
+        _updateDatabase = updateDatabase;
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
+        CheckCommand = new AsyncRelayCommand(CheckAsync, () => IsIdle);
     }
+
+    /// <summary>
+    /// Downloads the public vulnerability data (whole feeds, nothing about this PC is sent), then compares locally.
+    /// Only on the user's click (or a scheduled scan they created).
+    /// </summary>
+    public IAsyncRelayCommand CheckCommand { get; }
+
+    /// <summary>Size and date of the local vulnerability database.</summary>
+    public string DatabaseText
+    {
+        get => _databaseText;
+        private set => SetProperty(ref _databaseText, value);
+    }
+
+    /// <summary>Why the database could not be updated; the previous one stays in use.</summary>
+    public string UpdateError
+    {
+        get => _updateError;
+        private set
+        {
+            if (SetProperty(ref _updateError, value))
+            {
+                OnPropertyChanged(nameof(HasUpdateError));
+            }
+        }
+    }
+
+    public bool HasUpdateError => UpdateError.Length > 0;
+
+    /// <summary>Download progress, 0 to 100.</summary>
+    public double Progress
+    {
+        get => _progress;
+        private set => SetProperty(ref _progress, value);
+    }
+
+    public bool IsIdle => !IsBusy;
 
     public string Title { get; } = "Vulnerabilities";
 
@@ -49,7 +96,14 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     public bool IsBusy
     {
         get => _isBusy;
-        private set => SetProperty(ref _isBusy, value);
+        private set
+        {
+            if (SetProperty(ref _isBusy, value))
+            {
+                OnPropertyChanged(nameof(IsIdle));
+                CheckCommand.NotifyCanExecuteChanged();
+            }
+        }
     }
 
     public string Summary
@@ -135,6 +189,55 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private async Task CheckAsync(CancellationToken cancellationToken)
+    {
+        IsBusy = true;
+        UpdateError = string.Empty;
+        try
+        {
+            var progress = new Progress<(double Percent, string Status)>(p =>
+            {
+                Progress = p.Percent;
+                Summary = p.Status;
+            });
+            var result = await _updateDatabase(progress, cancellationToken).ConfigureAwait(true);
+            DatabaseText = Describe(result);
+            if (result.Error is { } error)
+            {
+                UpdateError = result.UpdatedAt is null
+                    ? $"{error} Check your connection and try again."
+                    : $"{error} The database from {result.UpdatedAt.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)} is used.";
+            }
+
+            Summary = SoftwareCount == 1 ? "1 program installed." : $"{SoftwareCount} programs installed.";
+        }
+        catch (OperationCanceledException)
+        {
+            Summary = "Check cancelled.";
+        }
+        finally
+        {
+            Progress = 0;
+            IsBusy = false;
+        }
+    }
+
+    public static string Describe(SyncResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (result.UpdatedAt is null)
+        {
+            return "Vulnerability database not downloaded yet.";
+        }
+
+        return string.Format(
+            CultureInfo.CurrentCulture,
+            "Vulnerability database: {0:N0} flaws in applications, {1:N0} actively exploited. Updated {2:g}.",
+            result.CveCount,
+            result.KnownExploitedCount,
+            result.UpdatedAt.Value.ToLocalTime());
     }
 
     private void ApplyFilter()

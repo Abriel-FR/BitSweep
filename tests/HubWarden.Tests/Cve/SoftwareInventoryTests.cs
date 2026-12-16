@@ -1,4 +1,5 @@
 using HubWarden.Modules.Cve;
+using HubWarden.Modules.Cve.Data;
 using HubWarden.Presentation.Cve;
 
 namespace HubWarden.Tests.Cve;
@@ -69,7 +70,7 @@ public class SoftwareInventoryTests
             new("Firefox", "Mozilla", "133.0", null, InstallScope.Machine),
             new("Notepad++", "Notepad++ Team", "8.7", null, InstallScope.User),
         ];
-        var vm = new VulnerabilitiesViewModel(_ => Task.FromResult(software));
+        var vm = new VulnerabilitiesViewModel(_ => Task.FromResult(software), (_, _) => Task.FromResult(new SyncResult(false, 0, 0, null, null)));
 
         await vm.EnsureLoadedAsync();
         Assert.Equal(2, vm.Rows.Count);
@@ -80,5 +81,21 @@ public class SoftwareInventoryTests
 
         vm.SearchText = "nothing";
         Assert.True(vm.IsEmpty);
+    }
+
+    [Fact]
+    public async Task Check_keeps_the_previous_database_when_offline()
+    {
+        var updatedAt = new DateTimeOffset(2024, 12, 1, 8, 0, 0, TimeSpan.Zero);
+        var vm = new VulnerabilitiesViewModel(
+            _ => Task.FromResult<IReadOnlyList<InstalledSoftware>>([]),
+            (_, _) => Task.FromResult(new SyncResult(false, 1200, 30, updatedAt, "No network.")));
+
+        await vm.CheckCommand.ExecuteAsync(null);
+
+        Assert.True(vm.HasUpdateError);
+        Assert.StartsWith("No network. The database from", vm.UpdateError, StringComparison.Ordinal);
+        Assert.Contains("1", vm.DatabaseText, StringComparison.Ordinal);
+        Assert.True(vm.IsIdle);
     }
 }

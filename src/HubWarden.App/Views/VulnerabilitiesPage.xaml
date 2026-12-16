@@ -37,6 +37,12 @@
             Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
             Foreground="{ThemeResource HwTextSecondaryBrush}"
             TextTrimming="CharacterEllipsis" />
+        <TextBlock
+            Text="{x:Bind ViewModel.DatabaseText, Mode=OneWay}"
+            FontSize="12"
+            Foreground="{ThemeResource HwTextSecondaryBrush}"
+            TextTrimming="CharacterEllipsis" />
+        <ProgressBar Maximum="100" Value="{x:Bind ViewModel.Progress, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
@@ -44,6 +50,16 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <FontIcon Glyph="&#xE72C;" FontSize="14" />
             <TextBlock Text="Refresh" />
+          </StackPanel>
+        </Button>
+        <Button
+            Height="40"
+            Style="{StaticResource AccentButtonStyle}"
+            Command="{x:Bind ViewModel.CheckCommand}"
+            ToolTipService.ToolTip="Downloads the full public vulnerability lists (NVD, CISA) and compares them on this PC. Nothing about your PC is sent.">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xEA18;" FontSize="14" />
+            <TextBlock Text="Check for vulnerabilities" />
           </StackPanel>
         </Button>
       </StackPanel>
@@ -56,6 +72,13 @@
         Title="The installed software could not be read"
         Message="{x:Bind ViewModel.Error, Mode=OneWay}"
         IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+    <InfoBar
+        Grid.Row="1"
+        Severity="Warning"
+        IsClosable="False"
+        Title="The vulnerability database could not be updated"
+        Message="{x:Bind ViewModel.UpdateError, Mode=OneWay}"
+        IsOpen="{x:Bind ViewModel.HasUpdateError, Mode=OneWay}" />
 
     <!-- Search. -->
     <TextBox

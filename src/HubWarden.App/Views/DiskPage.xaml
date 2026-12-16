@@ -173,6 +173,7 @@
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Border Style="{StaticResource CardStyle}" Padding="0">
+              <Grid>
               <Canvas
                   x:Name="TreemapCanvas"
                   Background="Transparent"
@@ -187,6 +188,7 @@
                   <Rectangle Stroke="{ThemeResource HwBrandBrush}" StrokeThickness="3" />
                 </Grid>
               </Canvas>
+              </Grid>
             </Border>
             <StackPanel Grid.Row="1" Spacing="4">
               <!-- Legend: filled in code-behind from the same color table as the map. -->

@@ -263,49 +263,24 @@ public sealed partial class DiskPage : Page
             TreemapCanvas.Children.Add(rect);
         }
 
-        _highlight = null;
         UpdateHighlight();
     }
 
-    private Microsoft.UI.Xaml.Shapes.Rectangle? _highlight;
-
-    // Selected line of the tree shown on the map: Azur outline (docs/design.md: Azur = selection).
-    // An item too small to be drawn highlights its closest drawn parent folder.
+    // Selected line of the tree shown on the map. An item too small to be drawn
+    // highlights its closest drawn parent folder.
     private void UpdateHighlight()
     {
-        var tile = TreemapLayout.FindTile(_tiles, ViewModel?.SelectedRow?.Node);
-        if (tile is null)
+        if (TreemapLayout.FindTile(_tiles, ViewModel?.SelectedRow?.Node) is not { } tile)
         {
-            if (_highlight is not null)
-            {
-                _highlight.Visibility = Visibility.Collapsed;
-            }
-
+            TreemapHighlight.Visibility = Visibility.Collapsed;
             return;
         }
 
-        if (_highlight is null)
-        {
-            if (!Application.Current.Resources.TryGetValue("HwBrandBrush", out var brand) || brand is not Microsoft.UI.Xaml.Media.SolidColorBrush azur)
-            {
-                return; // Theme token missing: no highlight rather than a hard-coded colour.
-            }
-
-            _highlight = new Microsoft.UI.Xaml.Shapes.Rectangle
-            {
-                Stroke = azur,
-                StrokeThickness = 3,
-                Fill = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(70, azur.Color.R, azur.Color.G, azur.Color.B)),
-                IsHitTestVisible = false,
-            };
-            TreemapCanvas.Children.Add(_highlight);
-        }
-
-        _highlight.Visibility = Visibility.Visible;
-        _highlight.Width = Math.Max(tile.Width, 6);
-        _highlight.Height = Math.Max(tile.Height, 6);
-        Canvas.SetLeft(_highlight, tile.X);
-        Canvas.SetTop(_highlight, tile.Y);
+        TreemapHighlight.Width = Math.Max(tile.Width, 6);
+        TreemapHighlight.Height = Math.Max(tile.Height, 6);
+        Canvas.SetLeft(TreemapHighlight, tile.X);
+        Canvas.SetTop(TreemapHighlight, tile.Y);
+        TreemapHighlight.Visibility = Visibility.Visible;
     }
 
     private void OnTreemapSizeChanged(object sender, SizeChangedEventArgs e) => DrawTreemap();

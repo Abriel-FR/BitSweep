@@ -99,7 +99,6 @@ public static class NvdFeedReader
                 continue;
             }
 
-            var checkpoint = reader;
             if (!reader.Read())
             {
                 break;
@@ -113,7 +112,7 @@ public static class NvdFeedReader
             var start = (int)reader.TokenStartIndex;
             if (!reader.TrySkip())
             {
-                reader = checkpoint;
+                // Incomplete item: the saved state and position stay those of the last whole item.
                 break;
             }
 
@@ -163,19 +162,10 @@ public static class NvdFeedReader
             return null;
         }
 
-        foreach (var list in new[] { metrics.CvssMetricV40, metrics.CvssMetricV31, metrics.CvssMetricV30, metrics.CvssMetricV2 })
-        {
-            if (list is { Count: > 0 })
-            {
-                var metric = list.FirstOrDefault(m => m.Type == "Primary") ?? list[0];
-                if (metric.CvssData?.BaseScore is { } score)
-                {
-                    return score;
-                }
-            }
-        }
-
-        return null;
+        return new[] { metrics.CvssMetricV40, metrics.CvssMetricV31, metrics.CvssMetricV30, metrics.CvssMetricV2 }
+            .Where(list => list is { Count: > 0 })
+            .Select(list => (list!.FirstOrDefault(m => m.Type == "Primary") ?? list![0]).CvssData?.BaseScore)
+            .FirstOrDefault(score => score is not null);
     }
 
     /// <summary>CVSS severity bands (same for v3 and v4).</summary>

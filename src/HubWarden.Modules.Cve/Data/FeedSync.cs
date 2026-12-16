@@ -137,8 +137,7 @@ public sealed class FeedSync(HttpClient http, VulnerabilityStore store, TimeProv
         public string Finish()
         {
             var rest = new byte[81920];
-            int read;
-            while ((read = Read(rest, 0, rest.Length)) > 0)
+            while (Read(rest, 0, rest.Length) > 0)
             {
             }
 

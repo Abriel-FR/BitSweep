@@ -65,7 +65,8 @@ public sealed class CveModule(TimeProvider clock) : IFeatureModule
             {
                 if (!File.Exists(VulnerabilityStore.DefaultPath))
                 {
-                    return (new SyncResult(false, 0, 0, null, null), (IReadOnlyList<SoftwareMatch>)[]);
+                    IReadOnlyList<SoftwareMatch> none = [];
+                    return (new SyncResult(false, 0, 0, null, null), none);
                 }
 
                 using var store = new VulnerabilityStore(VulnerabilityStore.DefaultPath);

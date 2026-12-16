@@ -85,7 +85,7 @@ public class SoftwareInventoryTests
     }
 
     private static Task<(SyncResult, IReadOnlyList<SoftwareMatch>)> NoMatch(IReadOnlyList<InstalledSoftware> software, CancellationToken cancellationToken) =>
-        Task.FromResult((new SyncResult(false, 0, 0, null, null), (IReadOnlyList<SoftwareMatch>)[]));
+        Task.FromResult<(SyncResult, IReadOnlyList<SoftwareMatch>)>((new SyncResult(false, 0, 0, null, null), []));
 
     [Fact]
     public async Task Vulnerable_programs_come_first_and_the_cards_filter_them()
@@ -129,7 +129,7 @@ public class SoftwareInventoryTests
         var vm = new VulnerabilitiesViewModel(
             _ => Task.FromResult<IReadOnlyList<InstalledSoftware>>([]),
             (_, _) => Task.FromResult(new SyncResult(false, 1200, 30, updatedAt, "No network.")),
-            (_, _) => Task.FromResult((new SyncResult(false, 1200, 30, updatedAt, null), (IReadOnlyList<SoftwareMatch>)[])));
+            (_, _) => Task.FromResult<(SyncResult, IReadOnlyList<SoftwareMatch>)>((new SyncResult(false, 1200, 30, updatedAt, null), [])));
 
         await vm.CheckCommand.ExecuteAsync(null);
 

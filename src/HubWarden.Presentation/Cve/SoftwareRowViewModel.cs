@@ -6,8 +6,17 @@ using HubWarden.Modules.Cve.Data;
 namespace HubWarden.Presentation.Cve;
 
 /// <summary>One installed program in the "Vulnerabilities" list, with its known flaws if any.</summary>
-public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMatch? match = null) : ObservableObject
+public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMatch? match = null, int dismissedCount = 0) : ObservableObject
 {
+    /// <summary>Flaws the user marked "Not relevant for me" (C-07); not in <see cref="Match"/>.</summary>
+    public int DismissedCount { get; } = dismissedCount;
+
+    public bool HasDismissed => DismissedCount > 0;
+
+    public string DismissedText => DismissedCount == 1
+        ? "You marked 1 flaw as not relevant for this program."
+        : $"You marked {DismissedCount} flaws as not relevant for this program.";
+
     public InstalledSoftware Software { get; } = software ?? throw new ArgumentNullException(nameof(software));
 
     public SoftwareMatch? Match { get; } = match;
@@ -44,6 +53,7 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
 
     public string StatusText => Match switch
     {
+        null when DismissedCount > 0 => "Dismissed by you",
         null => "No known flaw",
         { Confidence: MatchConfidence.Medium } => CveCount == 1 ? "To check: 1 possible flaw" : $"To check: {CveCount} possible flaws",
         { IsKnownExploited: true } => "Actively exploited",
@@ -54,6 +64,7 @@ public sealed class SoftwareRowViewModel(InstalledSoftware software, SoftwareMat
     /// <summary>Colour family of the status pill (docs/design.md).</summary>
     public string StatusKind => Match switch
     {
+        null when DismissedCount > 0 => "Neutral",
         null => "Good",
         { Confidence: MatchConfidence.Medium } => "Neutral",
         { IsKnownExploited: true } => "Critical",

@@ -159,8 +159,8 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.ProblemCount, Mode=OneWay}" Foreground="{ThemeResource HwStatusCriticalTextBrush}" />
-          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="devices with a problem" />
+          <TextBlock Style="{StaticResource KpiNumberStyle}" Text="{x:Bind ViewModel.OldCount, Mode=OneWay}" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+          <TextBlock Grid.Column="1" Style="{StaticResource KpiLabelStyle}" Text="older than 5 years, no update" />
         </Grid>
       </Border>
     </Grid>
@@ -311,6 +311,19 @@
               <TextBlock Grid.Row="6" Style="{StaticResource DetailLabelStyle}" Text="Hardware ID" />
               <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource DetailValueStyle}" FontSize="12" Text="{x:Bind ViewModel.SelectedRow.HardwareIdText, Mode=OneWay}" />
             </Grid>
+            <StackPanel Grid.Row="4" Spacing="4" VerticalAlignment="Top">
+              <TextBlock
+                  FontSize="13"
+                  TextWrapping="Wrap"
+                  Foreground="{ThemeResource HwTextSecondaryBrush}"
+                  Text="{x:Bind ViewModel.SelectedRow.OldText, Mode=OneWay}" />
+              <HyperlinkButton
+                  Padding="0,4"
+                  Content="{x:Bind ViewModel.SelectedRow.ManufacturerLinkText, Mode=OneWay}"
+                  NavigateUri="{x:Bind ViewModel.SelectedRow.ManufacturerUrl, Mode=OneWay}"
+                  Visibility="{x:Bind ViewModel.SelectedRow.HasManufacturerLink, Mode=OneWay}"
+                  ToolTipService.ToolTip="Opens the maker's general drivers page in your browser. Nothing about your PC is added to the link." />
+            </StackPanel>
             <Border
                 Grid.Row="5"
                 Padding="12"

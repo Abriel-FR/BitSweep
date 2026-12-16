@@ -4,9 +4,9 @@ using HubWarden.Modules.Drivers;
 namespace HubWarden.Presentation.Drivers;
 
 /// <summary>One device line: name and status on top, category, publisher, version and date below.</summary>
-public sealed class DriverRowViewModel(InstalledDriver driver) : ObservableObject
+public sealed class DriverRowViewModel(InstalledDriver driver, DateOnly today) : ObservableObject
 {
-    private DriverStatus _status = driver.HasProblem ? DriverStatus.Problem : DriverStatus.UpToDate;
+    private DriverStatus _status = DriverRules.Evaluate(driver, null, today);
     private DriverOffer? _offer;
     private bool _isChecked;
 
@@ -45,9 +45,7 @@ public sealed class DriverRowViewModel(InstalledDriver driver) : ObservableObjec
                 OnPropertyChanged(nameof(OfferedText));
                 OnPropertyChanged(nameof(SourceText));
                 IsChecked = value is not null;
-                Status = Driver.HasProblem ? DriverStatus.Problem
-                    : value is not null ? DriverStatus.UpdateAvailable
-                    : DriverStatus.UpToDate;
+                Status = DriverRules.Evaluate(Driver, value, today);
             }
         }
     }
@@ -74,11 +72,27 @@ public sealed class DriverRowViewModel(InstalledDriver driver) : ObservableObjec
             {
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(StatusKind));
+                OnPropertyChanged(nameof(HasManufacturerLink));
+                OnPropertyChanged(nameof(OldText));
             }
         }
     }
 
     public string StatusText => DriverText.Status(Status);
+
+    /// <summary>Official support page of the maker (generic URL from a fixed list), or null.</summary>
+    public ManufacturerLink? ManufacturerLink { get; } = ManufacturerSupport.Find(driver);
+
+    /// <summary>Shown when Windows Update has nothing for an old or failing device.</summary>
+    public bool HasManufacturerLink => ManufacturerLink is not null && Status is DriverStatus.Old or DriverStatus.Problem;
+
+    public string ManufacturerLinkText => ManufacturerLink is null ? string.Empty : $"See {ManufacturerLink.Name} drivers site";
+
+    public Uri? ManufacturerUrl => ManufacturerLink?.Url;
+
+    public string OldText => Status == DriverStatus.Old
+        ? $"This driver is more than {DriverRules.OldAfterYears} years old and Windows Update offers nothing newer. The maker's site may have a newer version."
+        : string.Empty;
 
     /// <summary>Colour family of the status pill: Good, Warning, Critical or Neutral (see docs/design.md).</summary>
     public string StatusKind => Status switch

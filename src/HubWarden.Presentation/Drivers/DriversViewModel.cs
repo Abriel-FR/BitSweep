@@ -316,7 +316,7 @@ public sealed class DriversViewModel : ObservableObject
 
             _all.Clear();
             _all.AddRange(drivers
-                .Select(d => new DriverRowViewModel(d))
+                .Select(d => new DriverRowViewModel(d, DateOnly.FromDateTime(_clock.GetLocalNow().Date)))
                 .OrderByDescending(r => r.Status == DriverStatus.Problem)
                 .ThenBy(r => r.Driver.Category, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase));

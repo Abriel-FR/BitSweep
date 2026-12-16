@@ -3,6 +3,7 @@ using HubWarden.Presentation;
 using HubWarden.Presentation.Disk;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -23,7 +24,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 
         Title = "HubWarden";
         SystemBackdrop = new MicaBackdrop();
-        AppIcon.Source = new BitmapImage(new Uri(Path.Join(AppContext.BaseDirectory, "Assets", "HubWarden.png")));
+        if (Content is FrameworkElement root)
+        {
+            UpdateAppIcon(root.ActualTheme);
+            root.ActualThemeChanged += (sender, _) => UpdateAppIcon(sender.ActualTheme);
+        }
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -64,5 +69,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         {
             ContentFrame.Navigate(typeof(ModulePage), module, transition);
         }
+    }
+
+    // Title bar logo follows the app theme (Ice White eye on dark, Graphite eye on light).
+    private void UpdateAppIcon(ElementTheme theme)
+    {
+        var file = theme == ElementTheme.Light ? "HubWarden-light.png" : "HubWarden-dark.png";
+        AppIcon.Source = new BitmapImage(new Uri(Path.Join(AppContext.BaseDirectory, "Assets", file)));
     }
 }

@@ -47,9 +47,10 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
 "H-Gate" mark: an open faceted hexagon whose two inner bars form an H, with a diamond eye in the middle.
 Bars in Azur, eye in Ice White (dark) or Graphite `#30343C` (light). Logotype: Rajdhani Bold, "Hub" + "Warden" in Azur.
 - Sources in `docs/logo/`: `hubwarden-dark.svg`, `hubwarden-light.svg`, `hubwarden-mono.svg` (transparent, 64-unit grid),
-  `geometry.py` (point lists), PNG 512/1024.
-- App icon (`src/HubWarden.App/Assets/HubWarden.ico`, 16 to 256 px, and `HubWarden.png`): dark mark on a
-  Titanium Black `#17191D` rounded tile, so it reads on light and dark taskbars.
+  `geometry.py` (point lists), app icon PNG 512/1024.
+- In-app title bar: `Assets/HubWarden-dark.png` / `HubWarden-light.png`, swapped with the app theme in `MainWindow`.
+- App icon (`Assets/HubWarden.ico`, 16 to 256 px, source `docs/logo/hubwarden-icon.svg`): transparent, Azur bars and Ice White
+  eye with a thin Graphite outline. An unpackaged app gets a single taskbar icon, so this variant must read on light and dark taskbars.
 
 ## Wording
 - English UI, plain words ("Opening a crafted archive can run code on your PC").

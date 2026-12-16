@@ -42,6 +42,7 @@ public sealed class DismissedFlawsTests
             dismissed: DismissedFlaws.InMemory());
         await vm.EnsureLoadedAsync();
         vm.SelectedRow = vm.Rows[0];
+        Assert.True(vm.ShowsExploitedCard && !vm.HasExploited);
 
         vm.DismissSelectedCommand.Execute(null);
 

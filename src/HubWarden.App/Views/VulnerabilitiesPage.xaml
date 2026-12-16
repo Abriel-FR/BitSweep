@@ -162,7 +162,7 @@
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="{x:Bind local:VulnerabilitiesPage.StarIf(ViewModel.HasExploited), Mode=OneWay}" />
+        <ColumnDefinition Width="{x:Bind local:VulnerabilitiesPage.StarIf(ViewModel.ShowsExploitedCard), Mode=OneWay}" />
         <ColumnDefinition Width="{x:Bind local:VulnerabilitiesPage.StarIf(ViewModel.HasToCheck), Mode=OneWay}" />
       </Grid.ColumnDefinitions>
       <ToggleButton x:Name="AllFilter" Tag="All" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick" AutomationProperties.Name="programs checked">
@@ -186,7 +186,7 @@
         </Grid>
       </ToggleButton>
       <ToggleButton x:Name="ExploitedFilter" Grid.Column="2" Tag="Exploited" Style="{StaticResource KpiCardStyle}" Click="OnFilterClick"
-          AutomationProperties.Name="actively exploited" Visibility="{x:Bind ViewModel.HasExploited, Mode=OneWay}">
+          AutomationProperties.Name="actively exploited" Visibility="{x:Bind ViewModel.ShowsExploitedCard, Mode=OneWay}">
         <Grid ColumnSpacing="14">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />

@@ -177,6 +177,9 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     /// <summary>The red "exploited" card only shows when there is one.</summary>
     public bool HasExploited => ExploitedCount > 0;
 
+    /// <summary>Once the database is there, the "actively exploited" card stays, even at 0: proof that none was found.</summary>
+    public bool ShowsExploitedCard => !NeedsDatabase;
+
     /// <summary>Takes a <see cref="VulnerabilityFilter"/> name.</summary>
     public IRelayCommand<string> FilterCommand { get; }
 
@@ -291,6 +294,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             NeedsDatabase = database.UpdatedAt is null;
             DatabaseText = Describe(database);
             OnPropertyChanged(nameof(NeedsDatabase));
+            OnPropertyChanged(nameof(ShowsExploitedCard));
             BuildRows();
         }
         catch (OperationCanceledException)

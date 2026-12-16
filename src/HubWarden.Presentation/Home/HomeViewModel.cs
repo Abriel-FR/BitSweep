@@ -225,6 +225,48 @@ public sealed class HomeViewModel : ObservableObject
         _ => "Good",
     };
 
+    // ---- Health score (A-03) ----
+
+    public HealthResult Health => HealthScore.Compute(Snapshot, _clock.GetUtcNow());
+
+    public bool HasScore => LastCheck is not null;
+
+    public double ScoreValue => HasScore ? Health.Score : 0;
+
+    public string ScoreText => HasScore ? Health.Score.ToString(CultureInfo.CurrentCulture) : "–";
+
+    public string ScoreLabel => HasScore ? Health.Label : "Not checked yet";
+
+    public bool IsScoreGood => HasScore && Health.Kind == "Good";
+
+    public bool IsScoreWarning => HasScore && Health.Kind == "Warning";
+
+    public bool IsScoreCritical => HasScore && Health.Kind == "Critical";
+
+    public IReadOnlyList<HealthAction> TopActions => Health.Actions.Take(3).ToList();
+
+    public string ScoreDetail
+    {
+        get
+        {
+            if (!HasScore)
+            {
+                return "Refresh to get your score.";
+            }
+
+            var top = TopActions;
+            var text = top.Count == 0
+                ? "Nothing to fix right now."
+                : $"{(top.Count == 1 ? "1 action" : $"{top.Count} actions")} would bring you to {Math.Min(100, Health.Score + top.Sum(a => a.Points))}.";
+            return Health.Stale.Count > 0
+                ? $"{text} Some results are over {HealthScore.StaleAfter.TotalDays:0} days old: refresh to count them."
+                : text;
+        }
+    }
+
+    /// <summary>Colour family per tab id ("Good", "Warning", "Critical", "Neutral"), for the menu dots.</summary>
+    public IReadOnlyDictionary<string, string> TabKinds => Health.TabKinds;
+
     public DateTimeOffset? LastCheck => new[] { Snapshot.Disk?.CheckedAt, Snapshot.Drivers?.CheckedAt, Snapshot.Vulnerabilities?.CheckedAt, Snapshot.Registry?.CheckedAt }
         .Where(d => d is not null)
         .Max();

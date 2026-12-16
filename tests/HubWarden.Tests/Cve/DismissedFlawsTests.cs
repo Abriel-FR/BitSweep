@@ -12,7 +12,7 @@ public sealed class DismissedFlawsTests
         var folder = Directory.CreateTempSubdirectory();
         try
         {
-            var path = Path.Combine(folder.FullName, "sub", "dismissed-flaws.txt");
+            var path = Path.Join(folder.FullName, "sub", "dismissed-flaws.txt");
             DismissedFlaws.Load(path).Dismiss("Photos", ["CVE-2022-30168"]);
 
             var reloaded = DismissedFlaws.Load(path);

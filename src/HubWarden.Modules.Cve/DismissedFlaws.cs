@@ -13,7 +13,7 @@ public sealed class DismissedFlaws
 
     private DismissedFlaws(string? path) => _path = path;
 
-    public static string DefaultPath => Path.Combine(
+    public static string DefaultPath => Path.Join(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HubWarden", "dismissed-flaws.txt");
 
     /// <summary>Not saved anywhere (tests, or when the file cannot be read).</summary>

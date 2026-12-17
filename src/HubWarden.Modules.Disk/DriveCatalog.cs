@@ -6,6 +6,32 @@ public sealed record DriveSummary(string RootPath, string Label, string Format, 
 
     public double UsedShare => TotalBytes > 0 ? (double)UsedBytes / TotalBytes : 0;
 
+    /// <summary>Used space from 0 to 100, for the gauge of the drive card.</summary>
+    public double UsedPercent => Math.Clamp(UsedShare * 100, 0, 100);
+
+    /// <summary>Gauge colour of the drive card: Good, Warning or Critical (see <see cref="FillKindFor"/>).</summary>
+    public string FillKind => FillKindFor(UsedShare);
+
+    /// <summary>e.g. "C:" or "D: Data".</summary>
+    public string Name => $"{RootPath.TrimEnd('\\')} {Label}".Trim();
+
+    /// <summary>e.g. "82 %".</summary>
+    public string UsedPercentText => $"{Math.Floor(UsedPercent).ToString("0", System.Globalization.CultureInfo.CurrentCulture)} %";
+
+    /// <summary>e.g. "120 GB free of 476 GB".</summary>
+    public string FreeText => $"{ByteSize.Format(FreeBytes)} free of {ByteSize.Format(TotalBytes)}";
+
+    /// <summary>
+    /// Fill thresholds agreed with the client: green below 75 %, yellow from 75 to 90 %,
+    /// red above 90 % (Windows Explorer turns the bar red at the same point).
+    /// </summary>
+    public static string FillKindFor(double usedShare) => usedShare switch
+    {
+        > 0.90 => "Critical",
+        >= 0.75 => "Warning",
+        _ => "Good",
+    };
+
     /// <summary>e.g. "C:\ System - 120 GB free of 476 GB".</summary>
     public string DisplayText =>
         $"{RootPath} {Label} - {ByteSize.Format(FreeBytes)} free of {ByteSize.Format(TotalBytes)}".Replace("  ", " ", StringComparison.Ordinal);

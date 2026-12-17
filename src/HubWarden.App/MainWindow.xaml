@@ -8,13 +8,13 @@
        "100% local" card above Settings. Colours come from Themes/HubWardenTheme.xaml only. -->
   <Grid Background="{ThemeResource HwNavBackgroundBrush}">
     <Grid.RowDefinitions>
-      <RowDefinition Height="48" />
+      <RowDefinition Height="60" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <StackPanel x:Name="AppTitleBar" Orientation="Horizontal" Spacing="10" Padding="16,0,0,0">
-      <Image x:Name="AppIcon" Width="24" Height="24" VerticalAlignment="Center" />
-      <TextBlock VerticalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="Bold" FontSize="18">
+    <StackPanel x:Name="AppTitleBar" Orientation="Horizontal" Spacing="12" Padding="18,0,0,0">
+      <Image x:Name="AppIcon" Width="38" Height="38" VerticalAlignment="Center" />
+      <TextBlock VerticalAlignment="Center" FontFamily="Segoe UI Variable Display" FontWeight="Bold" FontSize="32">
         <Run Text="Hub" Foreground="{ThemeResource HwTextPrimaryBrush}" /><Run Text="Warden" Foreground="{ThemeResource HwBrandBrush}" />
       </TextBlock>
     </StackPanel>
@@ -41,7 +41,28 @@
           </StackPanel>
         </Border>
       </NavigationView.PaneFooter>
-      <Frame x:Name="ContentFrame" />
+      <!-- Zoom (Ctrl + / - / 0, Ctrl + wheel): the frame is laid out at width / zoom then scaled, so pages
+           reflow instead of being cut. -->
+      <Grid x:Name="ZoomHost" SizeChanged="OnZoomHostSizeChanged">
+        <Frame x:Name="ContentFrame" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Frame.RenderTransform>
+            <ScaleTransform x:Name="ZoomTransform" />
+          </Frame.RenderTransform>
+        </Frame>
+        <Border
+            x:Name="ZoomBadge"
+            Margin="0,0,24,24"
+            Padding="12,6"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            CornerRadius="8"
+            Background="{ThemeResource HwCardBrush}"
+            BorderBrush="{ThemeResource HwCardStrokeBrush}"
+            BorderThickness="1"
+            Visibility="Collapsed">
+          <TextBlock x:Name="ZoomText" FontWeight="SemiBold" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+        </Border>
+      </Grid>
     </NavigationView>
   </Grid>
 </Window>

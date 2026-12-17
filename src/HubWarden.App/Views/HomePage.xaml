@@ -8,20 +8,14 @@
     xmlns:local="using:HubWarden.App.Views"
     Background="Transparent">
 
-  <Grid>
-    <!-- Layout follows the window width: wide = mockup layout, medium = score and machine stacked,
+  <Grid SizeChanged="OnRootSizeChanged">
+    <!-- Layout follows the page width (set in code, so it also follows the zoom): wide = mockup layout, medium = score and machine stacked,
          narrow = module cards in 2 x 2. Nothing is cut: every row can wrap or stack. -->
     <VisualStateManager.VisualStateGroups>
       <VisualStateGroup>
         <VisualState x:Name="Wide">
-          <VisualState.StateTriggers>
-            <AdaptiveTrigger MinWindowWidth="1440" />
-          </VisualState.StateTriggers>
         </VisualState>
         <VisualState x:Name="Medium">
-          <VisualState.StateTriggers>
-            <AdaptiveTrigger MinWindowWidth="1100" />
-          </VisualState.StateTriggers>
           <VisualState.Setters>
             <Setter Target="TopRow.ColumnSpacing" Value="0" />
             <Setter Target="MachineColumn.Width" Value="0" />
@@ -34,9 +28,6 @@
           </VisualState.Setters>
         </VisualState>
         <VisualState x:Name="Narrow">
-          <VisualState.StateTriggers>
-            <AdaptiveTrigger MinWindowWidth="0" />
-          </VisualState.StateTriggers>
           <VisualState.Setters>
             <Setter Target="TopRow.ColumnSpacing" Value="0" />
             <Setter Target="MachineColumn.Width" Value="0" />

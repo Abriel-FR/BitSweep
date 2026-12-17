@@ -6,11 +6,15 @@ using HubWarden.Presentation.Drivers;
 using HubWarden.Presentation.Home;
 using HubWarden.Presentation.Registry;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
+using VirtualKey = Windows.System.VirtualKey;
+using VirtualKeyModifiers = Windows.System.VirtualKeyModifiers;
 
 namespace HubWarden.App;
 
@@ -81,6 +85,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             ColourNavIcons(themed);
         }
 
+        SetUpZoom();
         Nav.SelectedItem = Nav.MenuItems[0];
         _drivers.PropertyChanged += (_, e) =>
         {
@@ -98,6 +103,97 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         {
             settings.Content = "Settings";
         }
+    }
+
+    private double _zoom = 1;
+    private DispatcherQueueTimer? _zoomBadgeTimer;
+
+    private void SetUpZoom()
+    {
+        _zoom = ZoomLevel.Load(ZoomLevel.DefaultPath);
+        if (Content is UIElement root)
+        {
+            void Add(VirtualKey key, Action action)
+            {
+                var accelerator = new KeyboardAccelerator { Key = key, Modifiers = VirtualKeyModifiers.Control };
+                accelerator.Invoked += (_, e) =>
+                {
+                    action();
+                    e.Handled = true;
+                };
+                root.KeyboardAccelerators.Add(accelerator);
+            }
+
+            const VirtualKey plus = (VirtualKey)0xBB;  // "=/+" key of the main keyboard
+            const VirtualKey minus = (VirtualKey)0xBD; // "-" key of the main keyboard
+            Add(plus, () => SetZoom(ZoomLevel.In(_zoom)));
+            Add(VirtualKey.Add, () => SetZoom(ZoomLevel.In(_zoom)));
+            Add(minus, () => SetZoom(ZoomLevel.Out(_zoom)));
+            Add(VirtualKey.Subtract, () => SetZoom(ZoomLevel.Out(_zoom)));
+            Add(VirtualKey.Number0, () => SetZoom(1));
+            Add(VirtualKey.NumberPad0, () => SetZoom(1));
+            root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
+        }
+
+        ZoomHost.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(OnZoomWheel), handledEventsToo: true);
+        ApplyZoom();
+    }
+
+    private void OnZoomWheel(object sender, PointerRoutedEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(VirtualKeyModifiers.Control))
+        {
+            return;
+        }
+
+        var delta = e.GetCurrentPoint(ZoomHost).Properties.MouseWheelDelta;
+        SetZoom(delta > 0 ? ZoomLevel.In(_zoom) : ZoomLevel.Out(_zoom));
+        e.Handled = true;
+    }
+
+    private void SetZoom(double zoom)
+    {
+        zoom = ZoomLevel.Clamp(zoom);
+        if (zoom == _zoom)
+        {
+            ShowZoomBadge();
+            return;
+        }
+
+        _zoom = zoom;
+        ApplyZoom();
+        ZoomLevel.Save(ZoomLevel.DefaultPath, _zoom);
+        ShowZoomBadge();
+    }
+
+    private void OnZoomHostSizeChanged(object sender, SizeChangedEventArgs e) => ApplyZoom();
+
+    private void ApplyZoom()
+    {
+        ZoomTransform.ScaleX = ZoomTransform.ScaleY = _zoom;
+        if (ZoomHost.ActualWidth > 0)
+        {
+            ContentFrame.Width = ZoomHost.ActualWidth / _zoom;
+            ContentFrame.Height = ZoomHost.ActualHeight / _zoom;
+        }
+    }
+
+    private void ShowZoomBadge()
+    {
+        ZoomText.Text = ZoomLevel.Label(_zoom);
+        ZoomBadge.Visibility = Visibility.Visible;
+        _zoomBadgeTimer ??= CreateBadgeTimer();
+        _zoomBadgeTimer.Stop();
+        _zoomBadgeTimer.Start();
+    }
+
+    private DispatcherQueueTimer CreateBadgeTimer()
+    {
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(1.5);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => ZoomBadge.Visibility = Visibility.Collapsed;
+        return timer;
     }
 
     // Menu icons in the brand Azur and a bit larger, as asked after the first test on a real PC.

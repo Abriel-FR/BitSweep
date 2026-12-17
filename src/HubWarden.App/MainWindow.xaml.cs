@@ -45,7 +45,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         if (Content is FrameworkElement root)
         {
             UpdateAppIcon(root.ActualTheme);
-            root.ActualThemeChanged += (sender, _) => UpdateAppIcon(sender.ActualTheme);
+            root.ActualThemeChanged += (sender, _) =>
+            {
+                UpdateAppIcon(sender.ActualTheme);
+                ColourNavIcons(sender);
+            };
         }
 
         ExtendsContentIntoTitleBar = true;
@@ -72,6 +76,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             });
         }
 
+        if (Content is FrameworkElement themed)
+        {
+            ColourNavIcons(themed);
+        }
+
         Nav.SelectedItem = Nav.MenuItems[0];
         _drivers.PropertyChanged += (_, e) =>
         {
@@ -88,6 +97,29 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         if (Nav.SettingsItem is NavigationViewItem settings)
         {
             settings.Content = "Settings";
+        }
+    }
+
+    // Menu icons in the brand Azur and a bit larger, as asked after the first test on a real PC.
+    private void ColourNavIcons(FrameworkElement root)
+    {
+        var key = root.ActualTheme == ElementTheme.Light ? "Light" : "Default";
+        var brush = Application.Current.Resources.MergedDictionaries
+            .Prepend(Application.Current.Resources)
+            .Select(d => d.ThemeDictionaries.TryGetValue(key, out var theme) && theme is ResourceDictionary t && t.TryGetValue("HwBrandBrush", out var value)
+                ? value as Microsoft.UI.Xaml.Media.Brush
+                : null)
+            .FirstOrDefault(b => b is not null);
+        foreach (var item in Nav.MenuItems.OfType<NavigationViewItem>())
+        {
+            if (item.Icon is FontIcon icon)
+            {
+                icon.FontSize = 18;
+                if (brush is not null)
+                {
+                    icon.Foreground = brush;
+                }
+            }
         }
     }
 

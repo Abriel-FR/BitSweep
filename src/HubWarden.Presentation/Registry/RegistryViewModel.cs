@@ -56,6 +56,7 @@ public sealed class RegistryViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(module);
         ArgumentNullException.ThrowIfNull(elevation);
         Title = module.Title;
+        Description = module.Description;
     }
 
     public RegistryViewModel(
@@ -87,6 +88,8 @@ public sealed class RegistryViewModel : ObservableObject
     }
 
     public string Title { get; } = "Registry";
+
+    public string Description { get; } = "Security hygiene · orphan references in startup, services, drivers, COM and shell extensions";
 
     public ObservableCollection<RegistryRowViewModel> Rows { get; } = [];
 

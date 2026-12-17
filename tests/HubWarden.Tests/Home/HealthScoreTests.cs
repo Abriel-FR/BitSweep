@@ -38,6 +38,13 @@ public sealed class HealthScoreTests
         // cve: 30 (cap) + 20 (cap) ; disk 10 ; drivers 5 ; registry 5 + 3
         Assert.Equal(100 - 30 - 20 - 10 - 5 - 5 - 3, result.Score);
         Assert.Equal("At risk", result.Label);
+
+        // Card rings: 100 minus twice the area's points; no result means no ring value.
+        Assert.Equal(0, result.AreaScore("cve"));
+        Assert.Equal(80, result.AreaScore("disk"));
+        Assert.Equal(90, result.AreaScore("drivers"));
+        Assert.Equal(84, result.AreaScore("registry"));
+        Assert.Null(result.AreaScore("security"));
         Assert.Equal("Critical", result.Kind);
         Assert.Equal("cve", result.Actions[0].TabId);
         Assert.Equal(30, result.Actions[0].Points);
@@ -91,4 +98,18 @@ public sealed class HealthScoreTests
         Assert.Equal("Turn on Antivirus", result.Actions[0].Text);
         Assert.Equal("Critical", result.TabKinds["security"]);
     }
+
+    [Theory]
+    [InlineData("AMD Ryzen 5 5600X 6-Core Processor", "Ryzen 5 5600X")]
+    [InlineData("Intel(R) Core(TM) i7-12700K CPU @ 3.60GHz", "Core i7-12700K")]
+    [InlineData("13th Gen Intel(R) Core(TM) i5-13400F", "13th Gen Core i5-13400F")]
+    public void Processor_names_are_shortened_for_the_tile(string full, string expected) =>
+        Assert.Equal(expected, HomeViewModel.ShortProcessor(full));
+
+    [Theory]
+    [InlineData("NVIDIA GeForce RTX 4070", "RTX 4070")]
+    [InlineData("AMD Radeon RX 7800 XT + Microsoft Basic Display Adapter", "RX 7800 XT")]
+    [InlineData("Intel(R) UHD Graphics 770", "UHD Graphics 770")]
+    public void Graphics_names_are_shortened_for_the_tile(string full, string expected) =>
+        Assert.Equal(expected, HomeViewModel.ShortGraphics(full));
 }

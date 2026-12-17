@@ -252,14 +252,19 @@
               <DataTemplate x:DataType="vm:SoftwareRowViewModel">
                 <Grid ColumnSpacing="14" Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource HwCardStrokeBrush}">
                   <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <StackPanel Spacing="2">
+                  <!-- C-08: severity stripe at the start of the line, same colour as the status pill (none when no flaw). -->
+                  <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource HwStatusCriticalBrush}" Visibility="{x:Bind controls:StatusPill.Show(StatusKind, 'Critical')}" />
+                  <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource HwStatusWarningBrush}" Visibility="{x:Bind controls:StatusPill.Show(StatusKind, 'Warning')}" />
+                  <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource HwIconMutedBrush}" Visibility="{x:Bind controls:StatusPill.Show(StatusKind, 'Neutral')}" />
+                  <StackPanel Grid.Column="1" Spacing="2">
                     <TextBlock Text="{x:Bind Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
                     <TextBlock Text="{x:Bind Meta}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                   </StackPanel>
-                  <controls:StatusPill Grid.Column="1" Text="{x:Bind StatusText}" Kind="{x:Bind StatusKind}" />
+                  <controls:StatusPill Grid.Column="2" Text="{x:Bind StatusText}" Kind="{x:Bind StatusKind}" />
                 </Grid>
               </DataTemplate>
             </ListView.ItemTemplate>

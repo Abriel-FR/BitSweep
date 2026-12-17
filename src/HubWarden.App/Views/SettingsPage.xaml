@@ -7,7 +7,8 @@
     xmlns:controls="using:HubWarden.App.Controls"
     xmlns:p="using:HubWarden.Presentation"
     xmlns:network="using:HubWarden.Core.Network"
-    Background="Transparent">
+    Background="Transparent"
+    Loaded="OnLoaded">
 
   <!-- "Paramètres v2" board (docs/design.md, Settings pages): sections, not cards; a sub-menu on the left
        scrolls the single column (max 720 px) to the chosen section. -->
@@ -34,6 +35,7 @@
           SelectionChanged="OnSectionChosen">
         <x:String>Appearance</x:String>
         <x:String>Privacy and network</x:String>
+        <x:String>Security databases</x:String>
         <x:String>System protection</x:String>
         <x:String>About</x:String>
       </ListView>
@@ -91,11 +93,36 @@
             </controls:SettingRow>
           </StackPanel>
 
+          <StackPanel x:Name="DatabasesSection">
+            <controls:SettingsSectionHeader Title="Security databases" Description="Public flaw lists, matched on this PC only." />
+            <controls:SettingRow IsFirst="True" Title="Update now" Description="{x:Bind ViewModel.DatabaseText, Mode=OneWay}">
+              <controls:SettingRow.Action>
+                <Button Content="Update now" Command="{x:Bind ViewModel.UpdateDatabaseCommand}" />
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+            <controls:SettingRow Title="Reset databases" Description="Delete them. The next update downloads everything again.">
+              <controls:SettingRow.Action>
+                <Button
+                    Content="Reset"
+                    Background="Transparent"
+                    Foreground="{ThemeResource HwStatusCriticalTextBrush}"
+                    BorderBrush="{ThemeResource HwStatusCriticalBrush}"
+                    IsEnabled="{x:Bind ViewModel.HasDatabase, Mode=OneWay}"
+                    Click="OnResetDatabase" />
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+          </StackPanel>
+
           <StackPanel x:Name="ProtectionSection">
             <controls:SettingsSectionHeader Title="System protection" Description="Safety net before any change." />
             <controls:SettingRow IsFirst="True" Title="Restore point" Description="Created automatically before every change. You can also create one now.">
               <controls:SettingRow.Action>
                 <Button Content="Create now" Command="{x:Bind ViewModel.CreateRestorePointCommand}" />
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+            <controls:SettingRow Title="Registry backups" Description="{x:Bind ViewModel.BackupsText, Mode=OneWay}">
+              <controls:SettingRow.Action>
+                <Button Content="Open folder" Click="OnOpenBackups" />
               </controls:SettingRow.Action>
             </controls:SettingRow>
           </StackPanel>

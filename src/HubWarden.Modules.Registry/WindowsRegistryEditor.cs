@@ -121,9 +121,8 @@ public static partial class RegistryBackups
     public static void EnsureSecureFolder()
     {
         var parent = System.IO.Path.GetDirectoryName(Folder)!;
-        foreach (var folder in new[] { parent, Folder })
+        foreach (var info in new[] { parent, Folder }.Select(Directory.CreateDirectory))
         {
-            var info = Directory.CreateDirectory(folder);
             if (info.Attributes.HasFlag(FileAttributes.ReparsePoint))
             {
                 throw new IOException("Refusing a linked folder for backups.");

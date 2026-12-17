@@ -79,12 +79,13 @@ public static class RegFile
 
         EnsureSafe(path);
         text.Append('[').Append(Hive(root)).Append('\\').Append(path).Append("]\r\n");
-        foreach (var name in registry.ValueNames(root, path))
+        var values = registry.ValueNames(root, path)
+            .Select(name => (Name: name, Value: registry.Raw(root, path, name)))
+            .Where(entry => entry.Value.HasValue)
+            .Select(entry => (entry.Name, entry.Value.GetValueOrDefault()));
+        foreach (var (name, (kind, data)) in values)
         {
-            if (registry.Raw(root, path, name) is { } value)
-            {
-                AppendValue(text, name, value.Kind, value.Data);
-            }
+            AppendValue(text, name, kind, data);
         }
 
         text.Append("\r\n");

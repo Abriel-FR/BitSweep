@@ -94,7 +94,7 @@ public sealed partial class SystemInfo : ISystemInfo
                 total += counter.NextValue();
             }
 
-            return first && total == 0 ? null : Math.Clamp(total, 0, 100);
+            return first && total <= 0 ? null : Math.Clamp(total, 0, 100);
         }
         catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or PlatformNotSupportedException)
         {

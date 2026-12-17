@@ -31,6 +31,8 @@ public sealed class HomeViewModel : ObservableObject
     private bool _isRefreshing;
     private string _status = string.Empty;
     private bool _isLoaded;
+    private readonly string? _folderHistoryPath;
+    private IReadOnlyList<DriveFolders> _folderHistory = [];
 
     public HomeViewModel(ISystemInfo system, TimeProvider clock)
         : this(
@@ -41,12 +43,14 @@ public sealed class HomeViewModel : ObservableObject
                 ct => HomeSources.ReadRegistryAsync(clock, ct),
                 ct => HomeSources.ReadVulnerabilitiesAsync(clock, ct),
                 (p, ct) => HomeSources.ReadDiskAsync(clock, p, ct)),
-            HealthStore.DefaultPath)
+            HealthStore.DefaultPath,
+            FolderHistory.DefaultPath)
     {
     }
 
-    public HomeViewModel(ISystemInfo system, TimeProvider clock, HomeChecks checks, string cachePath)
+    public HomeViewModel(ISystemInfo system, TimeProvider clock, HomeChecks checks, string cachePath, string? folderHistoryPath = null)
     {
+        _folderHistoryPath = folderHistoryPath;
         _system = system;
         _clock = clock;
         _checks = checks;
@@ -284,7 +288,8 @@ public sealed class HomeViewModel : ObservableObject
     {
         get
         {
-            var folders = Snapshot.Disk?.TopFolders ?? [];
+            // System drive from the last refresh, other drives from their last scan in the Disk tab.
+            var folders = FolderHistory.Merge(Snapshot.Disk, _folderHistory);
             var max = folders.Count == 0 ? 1 : Math.Max(1, folders.Max(f => f.Bytes));
             return folders.Select(f => new FolderRow(f.Path, ByteSize.Format(f.Bytes), 100.0 * f.Bytes / max)).ToList();
         }
@@ -420,6 +425,7 @@ public sealed class HomeViewModel : ObservableObject
     /// <summary>Opens the page: machine summary and cache at once; the first time ever, runs every check.</summary>
     public async Task EnsureLoadedAsync()
     {
+        await LoadFolderHistoryAsync().ConfigureAwait(true);
         if (_isLoaded)
         {
             OnPropertyChanged(nameof(Subtitle));
@@ -444,6 +450,19 @@ public sealed class HomeViewModel : ObservableObject
         {
             await RefreshCommand.ExecuteAsync(null).ConfigureAwait(true);
         }
+    }
+
+    /// <summary>Other drives' largest folders, as the Disk tab last measured them.</summary>
+    private async Task LoadFolderHistoryAsync()
+    {
+        if (_folderHistoryPath is null)
+        {
+            return;
+        }
+
+        var path = _folderHistoryPath;
+        _folderHistory = await Task.Run(() => FolderHistory.Load(path)).ConfigureAwait(true);
+        OnPropertyChanged(nameof(TopFolders));
     }
 
     private async Task RefreshAsync(CancellationToken cancellationToken)
@@ -487,6 +506,18 @@ public sealed class HomeViewModel : ObservableObject
         {
             IsRefreshing = false;
             Status = string.Empty;
+        }
+
+        if (_folderHistoryPath is not null && snapshot.Disk is { } disk)
+        {
+            try
+            {
+                FolderHistory.Record(_folderHistoryPath, new DriveFolders(disk.Root, disk.CheckedAt, disk.TopFolders));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Current.Error("home", "folder history not saved", e);
+            }
         }
 
         try

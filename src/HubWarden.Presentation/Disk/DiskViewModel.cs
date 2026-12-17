@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using HubWarden.Core.Files;
+using HubWarden.Core.Health;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Disk;
@@ -29,9 +30,10 @@ public sealed class DiskViewModel : ObservableObject
     private readonly HashSet<DiskNode> _expanded = [];
     private readonly IShellFileService? _shell;
     private readonly ProtectedPaths _protected;
+    private readonly string? _folderHistoryPath;
 
     public DiskViewModel(DiskModule module, IShellFileService shell)
-        : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync, shell, ProtectedPaths.ForCurrentUser())
+        : this(DriveCatalog.GetDrives, DiskScanner.ScanAsync, shell, ProtectedPaths.ForCurrentUser(), FolderHistory.DefaultPath)
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
@@ -42,8 +44,10 @@ public sealed class DiskViewModel : ObservableObject
         Func<IReadOnlyList<DriveSummary>> listDrives,
         Func<string, long?, IProgress<ScanProgress>?, CancellationToken, Task<DiskNode>> scan,
         IShellFileService? shell = null,
-        ProtectedPaths? protectedPaths = null)
+        ProtectedPaths? protectedPaths = null,
+        string? folderHistoryPath = null)
     {
+        _folderHistoryPath = folderHistoryPath;
         _listDrives = listDrives;
         _scan = scan;
         _shell = shell;
@@ -247,6 +251,11 @@ public sealed class DiskViewModel : ObservableObject
         {
             Root = await _scan(target, expected, progress, cancellationToken);
             ShowRoot();
+            if (isDriveRoot)
+            {
+                RememberLargestFolders(Root);
+            }
+
             timing.Details = string.Create(CultureInfo.InvariantCulture, $"files={Root.FileCount} bytes={Root.Size}");
             Status = $"{target}: {ByteSize.Format(Root.Size)} in {Root.FileCount:N0} files, scanned in {(DateTime.UtcNow - started).TotalSeconds:0} s.";
         }
@@ -272,6 +281,30 @@ public sealed class DiskViewModel : ObservableObject
     }
 
     private void ShowRoot() => Rebuild();
+
+    /// <summary>Keeps this drive's largest folders for the home page (local file only).</summary>
+    private void RememberLargestFolders(DiskNode root)
+    {
+        if (_folderHistoryPath is null)
+        {
+            return;
+        }
+
+        var folders = root.Children
+            .Where(c => c.IsDirectory)
+            .OrderByDescending(c => c.Size)
+            .Take(FolderHistory.FoldersPerDrive)
+            .Select(c => new FolderSize(c.FullPath, c.Size))
+            .ToList();
+        try
+        {
+            FolderHistory.Record(_folderHistoryPath, new DriveFolders(root.FullPath, DateTimeOffset.UtcNow, folders));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Current.Error("disk", "folder history not saved", e);
+        }
+    }
 
     /// <summary>Rebuilds the visible lines from the tree, keeping expanded folders open.</summary>
     public void Rebuild()

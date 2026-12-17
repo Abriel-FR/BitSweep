@@ -42,6 +42,26 @@ public sealed class HomeViewModelTests : IDisposable
         });
 
     [Fact]
+    public async Task Largest_folders_mix_the_system_drive_with_other_drives_scanned_in_the_Disk_tab()
+    {
+        var history = _cache + ".folders";
+        try
+        {
+            FolderHistory.Record(history, new DriveFolders(@"D:\", Now, [new FolderSize(@"D:\Games", 200_000_000_000)]));
+            var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache, history);
+
+            await vm.EnsureLoadedAsync();
+
+            Assert.Equal(["D:", "C:"], vm.TopFolders.Select(f => f.Drive));
+            Assert.Contains(FolderHistory.Load(history), d => d.Root == @"C:\");
+        }
+        finally
+        {
+            File.Delete(history);
+        }
+    }
+
+    [Fact]
     public async Task The_first_opening_runs_every_check_and_saves_the_cache()
     {
         var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache);

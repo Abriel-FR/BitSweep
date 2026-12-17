@@ -394,6 +394,11 @@
               <HyperlinkButton HorizontalAlignment="Right" Padding="0" Content="Open Disk" Command="{x:Bind ViewModel.OpenTabCommand}" CommandParameter="disk" />
             </Grid>
             <TextBlock
+                Text="System drive, plus other drives from their last scan in Disk."
+                FontSize="12"
+                TextWrapping="Wrap"
+                Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            <TextBlock
                 Text="Refresh to measure the largest folders of the system drive."
                 TextWrapping="Wrap"
                 Foreground="{ThemeResource HwTextSecondaryBrush}"

@@ -191,10 +191,10 @@ One project per tab (`src/HubWarden.Modules.*`), tests with xUnit v3 (they also 
 ## Code signing policy
 
 **Current status: releases are not code-signed.** Windows SmartScreen may warn you. Check the installer against
-`SHA256SUMS.txt`. We are applying for free code signing from the [SignPath Foundation](https://signpath.org/).
-HubWarden is **not** signed by SignPath today; this section will say so as soon as it is.
+`SHA256SUMS.txt`. We may apply for free code signing from the [SignPath Foundation](https://signpath.org/) once the
+project has a track record; we have not applied yet. Meanwhile each release is submitted to Microsoft for analysis.
 
-Once accepted, signed releases will carry this mention:
+If accepted one day, signed releases will carry this mention:
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 Rules for signed releases:

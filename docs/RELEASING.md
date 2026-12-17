@@ -45,7 +45,7 @@ After each release is published, submit the installer to Microsoft so that Smart
 2. Go to https://www.microsoft.com/wdsi/filesubmission and choose **Home customer**.
 3. Product: *Microsoft Defender SmartScreen*. Select the file. Answer: *Incorrectly detected as malware/malicious*
    (or *I believe this file should not be detected* depending on the form wording).
-4. Comment: `Open source (GPL-3.0) Windows maintenance app, built by GitHub Actions from https://github.com/Abriel-FR/HubWarden, release vX.Y.Z. SHA-256: <hash>. Unsigned pending SignPath Foundation application.`
+4. Comment: `Open source (GPL-3.0) Windows maintenance app, built by GitHub Actions from https://github.com/Abriel-FR/HubWarden, release vX.Y.Z. SHA-256: <hash>. Unsigned (open source, single maintainer).`
 5. Keep the submission ID. Microsoft answers by e-mail, usually within a few days.
 
 Only the file and the comment are sent: no user data (it is our own installer).

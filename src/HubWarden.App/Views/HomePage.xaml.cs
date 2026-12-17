@@ -83,5 +83,9 @@ public sealed partial class HomePage : Page
     private async void OnOpenWindowsSecurity(object sender, RoutedEventArgs e) =>
         await Windows.System.Launcher.LaunchUriAsync(new Uri("windowsdefender:"));
 
+    // Wide = mockup layout, Medium = score and machine stacked, Narrow = cards 2 x 2 (widths in page pixels).
+    private void OnRootSizeChanged(object sender, SizeChangedEventArgs e) =>
+        VisualStateManager.GoToState(this, e.NewSize.Width >= 1180 ? "Wide" : e.NewSize.Width >= 840 ? "Medium" : "Narrow", false);
+
     public static Visibility Not(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 }

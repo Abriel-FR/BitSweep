@@ -41,7 +41,28 @@
           </StackPanel>
         </Border>
       </NavigationView.PaneFooter>
-      <Frame x:Name="ContentFrame" />
+      <!-- Zoom (Ctrl + / - / 0, Ctrl + wheel): the frame is laid out at width / zoom then scaled, so pages
+           reflow instead of being cut. -->
+      <Grid x:Name="ZoomHost" SizeChanged="OnZoomHostSizeChanged">
+        <Frame x:Name="ContentFrame" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Frame.RenderTransform>
+            <ScaleTransform x:Name="ZoomTransform" />
+          </Frame.RenderTransform>
+        </Frame>
+        <Border
+            x:Name="ZoomBadge"
+            Margin="0,0,24,24"
+            Padding="12,6"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            CornerRadius="8"
+            Background="{ThemeResource HwCardBrush}"
+            BorderBrush="{ThemeResource HwCardStrokeBrush}"
+            BorderThickness="1"
+            Visibility="Collapsed">
+          <TextBlock x:Name="ZoomText" FontWeight="SemiBold" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+        </Border>
+      </Grid>
     </NavigationView>
   </Grid>
 </Window>

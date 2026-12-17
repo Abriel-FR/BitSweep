@@ -142,6 +142,12 @@ public sealed partial class DiskPage : Page
         }
     }
 
+    private void OnRefreshDrives(object sender, RoutedEventArgs e)
+    {
+        ViewModel.RefreshDrivesCommand.Execute(null);
+        DriveBox.SelectedItem = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
+    }
+
     private async void OnChooseFolder(object sender, RoutedEventArgs e)
     {
         if (await PickFolderAsync() is { } path)

@@ -3,6 +3,7 @@
     x:Class="HubWarden.App.Views.DiskPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:HubWarden.App.Controls"
     xmlns:disk="using:HubWarden.Modules.Disk"
     xmlns:vm="using:HubWarden.Presentation.Disk"
     Background="Transparent">
@@ -41,21 +42,70 @@
           </Grid.RowDefinitions>
           <Border Grid.Row="0" Style="{StaticResource CardStyle}">
             <StackPanel Spacing="12">
+              <!-- D-10: one card per drive, gauge green < 75 %, yellow 75-90 %, red > 90 %. Clicking a card selects the drive. -->
+              <GridView
+                  x:Name="DriveBox"
+                  ItemsSource="{x:Bind ViewModel.Drives}"
+                  SelectionMode="Single"
+                  SelectionChanged="OnDriveChanged"
+                  IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
+                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                  AutomationProperties.Name="Drives">
+                <GridView.ItemTemplate>
+                  <DataTemplate x:DataType="disk:DriveSummary">
+                    <Grid
+                        Width="240"
+                        Padding="14,12"
+                        RowSpacing="8"
+                        CornerRadius="8"
+                        Background="{ThemeResource HwCardInsetBrush}"
+                        ToolTipService.ToolTip="{x:Bind DisplayText}"
+                        AutomationProperties.Name="{x:Bind DisplayText}">
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                      </Grid.RowDefinitions>
+                      <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xEDA2;" FontSize="16" Foreground="{ThemeResource HwBrandBrush}" />
+                        <TextBlock Grid.Column="1" Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{x:Bind UsedPercentText}" FontWeight="SemiBold" />
+                      </Grid>
+                      <Grid Grid.Row="1">
+                        <ProgressBar
+                            Value="{x:Bind UsedPercent}"
+                            Foreground="{ThemeResource HwStatusGoodBrush}"
+                            Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Good')}" />
+                        <ProgressBar
+                            Value="{x:Bind UsedPercent}"
+                            Foreground="{ThemeResource HwStatusWarningBrush}"
+                            Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Warning')}" />
+                        <ProgressBar
+                            Value="{x:Bind UsedPercent}"
+                            Foreground="{ThemeResource HwStatusCriticalBrush}"
+                            Visibility="{x:Bind controls:StatusPill.Show(FillKind, 'Critical')}" />
+                      </Grid>
+                      <TextBlock
+                          Grid.Row="2"
+                          Text="{x:Bind FreeText}"
+                          Style="{StaticResource CaptionTextBlockStyle}"
+                          Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                    </Grid>
+                  </DataTemplate>
+                </GridView.ItemTemplate>
+              </GridView>
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <ComboBox
-                    x:Name="DriveBox"
-                    MinWidth="320"
-                    PlaceholderText="Choose a drive"
-                    ItemsSource="{x:Bind ViewModel.Drives}"
-                    SelectionChanged="OnDriveChanged"
-                    IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="disk:DriveSummary">
-                      <TextBlock Text="{x:Bind DisplayText}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
                 <Button Content="Choose a folder..." Click="OnChooseFolder" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+                <Button
+                    Content="Refresh drives"
+                    Click="OnRefreshDrives"
+                    ToolTipService.ToolTip="Read the drive list and free space again (e.g. after plugging in a USB drive)"
+                    IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
                 <Button Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanCommand}">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE721;" FontSize="16" />

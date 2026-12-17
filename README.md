@@ -144,7 +144,8 @@ Coming next (subject to change):
 ## Install
 
 1. Download `HubWarden-Setup-x.y.z-x64.exe` from the [Releases](../../releases) page.
-2. Check its SHA-256 against `SHA256SUMS.txt` (PowerShell: `Get-FileHash .\HubWarden-Setup-*.exe`).
+2. Check its SHA-256 against `SHA256SUMS.txt` (PowerShell: `Get-FileHash .\HubWarden-Setup-*.exe`). The release notes
+   also link to the VirusTotal report of that exact file (dozens of antivirus engines).
 3. Run the installer. It proposes `C:\Program Files\HubWarden` (recommended). You can choose another folder on a local
    drive; Setup then restricts its permissions so that only administrators can change the files.
 

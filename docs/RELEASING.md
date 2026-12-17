@@ -42,13 +42,22 @@ After each release is published, submit the installer to Microsoft so that Smart
 (free, takes 5 minutes, needs a Microsoft account):
 
 1. Download `HubWarden-Setup-x.y.z-x64.exe` from the release.
-2. Go to https://www.microsoft.com/wdsi/filesubmission and choose **Home customer**.
+2. Go to https://www.microsoft.com/wdsi/filesubmission and choose **Software developer** (sign in with a Microsoft account).
 3. Product: *Microsoft Defender SmartScreen*. Select the file. Answer: *Incorrectly detected as malware/malicious*
    (or *I believe this file should not be detected* depending on the form wording).
 4. Comment: `Open source (GPL-3.0) Windows maintenance app, built by GitHub Actions from https://github.com/Abriel-FR/HubWarden, release vX.Y.Z. SHA-256: <hash>. Unsigned (open source, single maintainer).`
 5. Keep the submission ID. Microsoft answers by e-mail, usually within a few days.
 
 Only the file and the comment are sent: no user data (it is our own installer).
+
+## VirusTotal (every release)
+
+The release notes link to the VirusTotal report of the installer's SHA-256. The report exists only once the file has
+been scanned, so right after publishing:
+
+1. Upload `HubWarden-Setup-x.y.z-x64.exe` at https://www.virustotal.com (the file is already public on GitHub).
+2. Check the result (expected 0 detections). If a major vendor flags it, send that vendor a false-positive report.
+3. A day later, click **Reanalyze** if some engines timed out (large file).
 
 ## WinGet
 

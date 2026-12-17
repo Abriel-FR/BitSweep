@@ -99,18 +99,22 @@ jobs:
           output-artifact-directory: installer/Output
 
       - name: Checksums
+        id: checksums
         shell: pwsh
         run: |
           Get-ChildItem installer/Output/*.exe | ForEach-Object {
             "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
           } | Set-Content installer/Output/SHA256SUMS.txt
+          $hash = (Get-FileHash (Get-ChildItem installer/Output/*.exe | Select-Object -First 1) -Algorithm SHA256).Hash.ToLower()
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
 
       - name: Draft GitHub release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           draft: true
           body: |
-            Check the installer with `SHA256SUMS.txt`. Not code-signed yet: if Windows shows "Windows protected your PC",
+            Check the installer with `SHA256SUMS.txt` (SHA-256 `${{ steps.checksums.outputs.sha256 }}`).
+            Antivirus scan of this exact file: [VirusTotal report](https://www.virustotal.com/gui/file/${{ steps.checksums.outputs.sha256 }}). Not code-signed yet: if Windows shows "Windows protected your PC",
             see [how to check and install](https://github.com/${{ github.repository }}#windows-protected-your-pc).
             [Code signing policy](https://github.com/${{ github.repository }}#code-signing-policy) · [Privacy](https://github.com/${{ github.repository }}/blob/main/PRIVACY.md)
           generate_release_notes: true

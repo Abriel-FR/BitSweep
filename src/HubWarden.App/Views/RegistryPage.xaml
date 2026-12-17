@@ -281,11 +281,26 @@
 
       <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="18">
         <Grid>
-          <TextBlock
-              Text="Select an entry to see why it is listed."
-              TextWrapping="Wrap"
-              Foreground="{ThemeResource HwTextSecondaryBrush}"
-              Visibility="{x:Bind ViewModel.HasNoSelection, Mode=OneWay}" />
+          <!-- No selection: hint plus the "Why it matters" card from the mockup. -->
+          <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.HasNoSelection, Mode=OneWay}">
+            <TextBlock
+                Text="Select an entry to see why it is listed."
+                TextWrapping="Wrap"
+                Foreground="{ThemeResource HwTextSecondaryBrush}" />
+            <Border Padding="14" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
+              <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <FontIcon Glyph="&#xEA18;" FontSize="16" Foreground="{ThemeResource HwBrandBrush}" />
+                  <TextBlock Text="Why it matters" FontWeight="SemiBold" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                </StackPanel>
+                <TextBlock
+                    FontSize="13"
+                    TextWrapping="Wrap"
+                    Foreground="{ThemeResource HwTextSecondaryBrush}"
+                    Text="A broken entry in a startup or service location can be hijacked: anyone who drops a file at the missing path gets it launched. Before any fix: restore point + .reg backup." />
+              </StackPanel>
+            </Border>
+          </StackPanel>
           <ScrollViewer Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
             <StackPanel Spacing="12">
               <TextBlock Text="Selected" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource HwTextSecondaryBrush}" />

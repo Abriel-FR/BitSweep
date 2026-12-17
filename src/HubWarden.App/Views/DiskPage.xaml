@@ -207,18 +207,21 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <Border Width="{x:Bind IndentWidth}" />
-                      <Button
-                          Width="28"
-                          Height="28"
-                          Padding="0"
-                          Background="Transparent"
-                          BorderThickness="0"
-                          Tag="{x:Bind}"
-                          Click="OnToggle"
-                          IsEnabled="{x:Bind CanExpand}"
-                          AutomationProperties.Name="Expand or collapse">
-                        <FontIcon Glyph="{x:Bind ExpanderGlyph, Mode=OneWay}" FontSize="10" />
-                      </Button>
+                      <!-- Files have no expander: keep the slot empty (a disabled button drew a grey square). -->
+                      <Grid Width="28" Height="28">
+                        <Button
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Tag="{x:Bind}"
+                            Click="OnToggle"
+                            Visibility="{x:Bind CanExpand}"
+                            AutomationProperties.Name="Expand or collapse">
+                          <FontIcon Glyph="{x:Bind ExpanderGlyph, Mode=OneWay}" FontSize="10" />
+                        </Button>
+                      </Grid>
                       <FontIcon Glyph="{x:Bind IconGlyph}" FontSize="14" />
                       <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind FullPath}" VerticalAlignment="Center" />
                       <!-- D-09: drill down into this folder without the folder picker. -->
@@ -254,8 +257,8 @@
           </Grid>
 
           <!-- Treemap: drawn in code-behind (one rectangle per file or folder, colored by file type). -->
-          <controls:SplitterBar x:Name="Splitter" Grid.Column="1" Moved="OnSplitterMoved" Committed="OnSplitterCommitted">
-            <Rectangle Width="2" RadiusX="1" RadiusY="1" Margin="0,8" HorizontalAlignment="Center" Fill="{ThemeResource HwCardStrokeBrush}" />
+          <controls:SplitterBar x:Name="Splitter" Grid.Column="1" Canvas.ZIndex="1" Moved="OnSplitterMoved" Committed="OnSplitterCommitted">
+            <Rectangle Width="4" RadiusX="2" RadiusY="2" Margin="0,8" HorizontalAlignment="Center" Fill="{ThemeResource HwCardStrokeBrush}" />
           </controls:SplitterBar>
 
           <Grid Grid.Column="2" RowSpacing="4">
@@ -328,10 +331,10 @@
                     Visibility="{x:Bind ViewModel.Duplicates.IsBusy, Mode=OneWay}" />
                 <TextBlock Text="{x:Bind ViewModel.Duplicates.Status, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="Tick all but the oldest" Command="{x:Bind ViewModel.Duplicates.KeepOldestCommand}" />
-                  <Button Content="Tick all but the newest" Command="{x:Bind ViewModel.Duplicates.KeepNewestCommand}" />
-                  <Button Content="Untick all" Command="{x:Bind ViewModel.Duplicates.ClearMarksCommand}" />
-                  <Button Content="Move ticked to Recycle Bin" Command="{x:Bind ViewModel.Duplicates.RecycleMarkedCommand}" />
+                  <Button Content="Select all but the oldest" Command="{x:Bind ViewModel.Duplicates.KeepOldestCommand}" />
+                  <Button Content="Select all but the newest" Command="{x:Bind ViewModel.Duplicates.KeepNewestCommand}" />
+                  <Button Content="Clear selection" Command="{x:Bind ViewModel.Duplicates.ClearMarksCommand}" />
+                  <Button Content="Move selected to Recycle Bin" Command="{x:Bind ViewModel.Duplicates.RecycleMarkedCommand}" />
                 </StackPanel>
               </StackPanel>
             </Border>

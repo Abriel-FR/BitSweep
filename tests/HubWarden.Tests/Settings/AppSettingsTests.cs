@@ -83,6 +83,17 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal(MessageKind.Success, vm.MessageKind);
     }
 
+    [Fact]
+    public void View_model_offline_switch_goes_to_the_store()
+    {
+        var store = new AppSettingsStore(FilePath);
+        var vm = new SettingsViewModel(new NoRestore(), settings: store);
+
+        vm.OfflineMode = true;
+
+        Assert.True(new AppSettingsStore(FilePath).Current.OfflineMode);
+    }
+
     private sealed class NoRestore : IRestorePointService
     {
         public Task<ElevationResult> CreateAsync(string description, CancellationToken cancellationToken) =>

@@ -6,6 +6,7 @@
     xmlns:views="using:HubWarden.App.Views"
     xmlns:controls="using:HubWarden.App.Controls"
     xmlns:p="using:HubWarden.Presentation"
+    xmlns:network="using:HubWarden.Core.Network"
     Background="Transparent">
 
   <!-- "Paramètres v2" board (docs/design.md, Settings pages): sections, not cards; a sub-menu on the left
@@ -32,6 +33,7 @@
           SelectionMode="Single"
           SelectionChanged="OnSectionChosen">
         <x:String>Appearance</x:String>
+        <x:String>Privacy and network</x:String>
         <x:String>System protection</x:String>
         <x:String>About</x:String>
       </ListView>
@@ -54,6 +56,37 @@
                   <x:String>Light</x:String>
                   <x:String>Dark</x:String>
                 </RadioButtons>
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+          </StackPanel>
+
+          <StackPanel x:Name="PrivacySection">
+            <controls:SettingsSectionHeader Title="Privacy and network" Description="HubWarden only downloads public data. It never sends anything about this PC." />
+            <controls:SettingRow IsFirst="True" Title="Offline mode" Description="No download at all. Scans keep working with the last security data downloaded.">
+              <controls:SettingRow.Action>
+                <ToggleSwitch IsOn="{x:Bind ViewModel.OfflineMode, Mode=TwoWay}" OnContent="On" OffContent="Off" MinWidth="0" />
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+            <controls:SettingRow Title="Sites HubWarden contacts" Description="HubWarden refuses any other site. Windows Update and winget are run by Windows itself, only when you ask." />
+            <Border BorderThickness="1" BorderBrush="{ThemeResource HwCardStrokeBrush}" CornerRadius="6" Margin="0,0,0,8">
+              <ItemsRepeater ItemsSource="{x:Bind p:SettingsViewModel.Domains}">
+                <ItemsRepeater.ItemTemplate>
+                  <DataTemplate x:DataType="network:AllowedDomain">
+                    <Grid Padding="12,7" ColumnSpacing="16">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{x:Bind Host}" FontFamily="Consolas" FontSize="13" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{x:Bind Purpose}" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+              </ItemsRepeater>
+            </Border>
+            <controls:SettingRow Title="Download log" Description="Every download HubWarden made: date, site, file and result. Kept on this PC.">
+              <controls:SettingRow.Action>
+                <Button Content="Open log" Click="OnOpenDownloadLog" />
               </controls:SettingRow.Action>
             </controls:SettingRow>
           </StackPanel>

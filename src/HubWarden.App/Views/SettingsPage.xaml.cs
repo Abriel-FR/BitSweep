@@ -40,8 +40,9 @@ public sealed partial class SettingsPage : Page
         FrameworkElement? target = SectionList.SelectedIndex switch
         {
             0 => AppearanceSection,
-            1 => ProtectionSection,
-            2 => AboutSection,
+            1 => PrivacySection,
+            2 => ProtectionSection,
+            3 => AboutSection,
             _ => null,
         };
         target?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = true });
@@ -59,6 +60,27 @@ public sealed partial class SettingsPage : Page
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
         {
             // Explorer could not start: nothing else to do, the logs stay where they are.
+        }
+    }
+
+    // Opens the download log in Notepad (full path, never resolved from PATH).
+    private void OnOpenDownloadLog(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var log = SettingsViewModel.DownloadLogPath;
+            if (!File.Exists(log))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+                File.WriteAllText(log, "No download yet." + Environment.NewLine);
+            }
+
+            var notepad = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(notepad, $"\"{log}\"") { UseShellExecute = false });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            // Notepad could not start: the log stays in the logs folder (About > Logs).
         }
     }
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using HubWarden.Core.Elevation;
 using HubWarden.Core.Logging;
+using HubWarden.Core.Network;
 using HubWarden.Core.Restore;
 using HubWarden.Core.Settings;
 using HubWarden.Presentation.Updates;
@@ -37,7 +38,11 @@ public sealed class SettingsViewModel : ObservableObject
         _restorePoints = restorePoints;
         _updates = updates;
         _settings = settings ?? new AppSettingsStore(AppSettingsStore.DefaultPath);
-        _settings.Changed += (_, _) => OnPropertyChanged(nameof(ThemeIndex));
+        _settings.Changed += (_, _) =>
+        {
+            OnPropertyChanged(nameof(ThemeIndex));
+            OnPropertyChanged(nameof(OfflineMode));
+        };
         ResetSettingsCommand = new RelayCommand(ResetSettings);
         CreateRestorePointCommand = new AsyncRelayCommand(CreateRestorePointAsync);
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => _updates is not null && !IsUpdateBusy);
@@ -67,6 +72,35 @@ public sealed class SettingsViewModel : ObservableObject
             OnPropertyChanged();
         }
     }
+
+    // ---- Privacy and network (ST-02) ----
+
+    /// <summary>When on, HubWarden downloads nothing (security lists, new version). Scans keep working on the last data.</summary>
+    public bool OfflineMode
+    {
+        get => _settings.Current.OfflineMode;
+        set
+        {
+            if (value == _settings.Current.OfflineMode)
+            {
+                return;
+            }
+
+            if (!_settings.Update(s => s with { OfflineMode = value }))
+            {
+                ShowMessage("The setting applies now but could not be saved for next time.", MessageKind.Warning);
+            }
+
+            AppLog.Current.Info("settings", value ? "offline mode on" : "offline mode off");
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The only sites HubWarden contacts itself; the same list is enforced on every download.</summary>
+    public static IReadOnlyList<AllowedDomain> Domains => NetworkPolicy.Domains;
+
+    /// <summary>Local log of every download (site, path, result). Never sent anywhere.</summary>
+    public static string DownloadLogPath => Path.Join(AppLog.DefaultFolder, "downloads.log");
 
     /// <summary>Back to default settings. Scans, backups and logs are kept.</summary>
     public IRelayCommand ResetSettingsCommand { get; }
@@ -191,6 +225,11 @@ public sealed class SettingsViewModel : ObservableObject
                 UpdateFound?.Invoke(this, EventArgs.Empty);
             }
         }
+        catch (OfflineModeException ex)
+        {
+            UpdateKind = MessageKind.Warning;
+            UpdateStatus = ex.Message;
+        }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             AppLog.Current.Info("update", "check failed: " + ex.GetType().Name);
@@ -224,7 +263,7 @@ public sealed class SettingsViewModel : ObservableObject
         {
             _installerPath = null;
             UpdateKind = MessageKind.Error;
-            UpdateStatus = ex is InvalidDataException ? ex.Message : "The download failed. Try again later.";
+            UpdateStatus = ex is InvalidDataException or OfflineModeException ? ex.Message : "The download failed. Try again later.";
             AppLog.Current.Info("update", "download failed: " + ex.GetType().Name);
         }
         finally

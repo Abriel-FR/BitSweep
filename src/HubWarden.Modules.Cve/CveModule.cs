@@ -1,4 +1,5 @@
 using HubWarden.Core.Modules;
+using HubWarden.Core.Network;
 using HubWarden.Modules.Cve.Data;
 
 namespace HubWarden.Modules.Cve;
@@ -35,7 +36,7 @@ public sealed class CveModule(TimeProvider clock) : IFeatureModule
     // One client for the app's life. Generic user agent: no version, no identifier.
     private static readonly Lazy<HttpClient> Http = new(() =>
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+        var client = new HttpClient(NetworkPolicy.CreateHandler()) { Timeout = TimeSpan.FromMinutes(5) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("HubWarden");
         return client;
     });

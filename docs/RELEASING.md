@@ -28,3 +28,7 @@ SignPath Foundation conditions (https://signpath.org/terms), checked before appl
 
 Apply at https://signpath.org/apply. Decision (Dec 2026): apply with v1.0, once the project has users and a track record
 (the form asks for reputation: downloads, stars, community links).
+
+## WinGet
+
+After the release is published, see [winget.md](winget.md).

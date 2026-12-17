@@ -3,6 +3,7 @@ using HubWarden.Core.Files;
 using HubWarden.Core.Health;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
+using HubWarden.Core.Network;
 using HubWarden.Core.Restore;
 using HubWarden.Core.Settings;
 using HubWarden.Modules.Cve;
@@ -35,6 +36,11 @@ public partial class App : Application
         DebugSettings.BindingFailed += (_, e) => CrashLog.Write($"Binding failed: {e.Message}");
         Services = ConfigureServices();
         AppLog.Start(AppLog.DefaultFolder, TimeProvider.System, SettingsViewModel.Version);
+
+        // ST-02: every download checks Offline mode and the site list, and is written to a local log.
+        var settings = Services.GetRequiredService<AppSettingsStore>();
+        NetworkPolicy.IsOffline = () => settings.Current.OfflineMode;
+        NetworkPolicy.LogPath = SettingsViewModel.DownloadLogPath;
     }
 
     public static IServiceProvider Services { get; private set; } = null!;

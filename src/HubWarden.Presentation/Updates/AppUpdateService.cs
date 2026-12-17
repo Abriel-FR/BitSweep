@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using HubWarden.Core.Network;
 
 namespace HubWarden.Presentation.Updates;
 
@@ -15,7 +16,7 @@ public sealed class AppUpdateService(HttpClient http, string folder)
 
     public static HttpClient CreateHttpClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+        var client = new HttpClient(NetworkPolicy.CreateHandler()) { Timeout = TimeSpan.FromMinutes(5) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("HubWarden"); // Generic: no version, no machine data.
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;

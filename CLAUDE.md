@@ -16,6 +16,7 @@ Client and discussions are in French; code, comments and commits in English.
 - LOCAL ONLY (client requirement): no telemetry, analytics, crash reporting or any data about the user's PC sent anywhere. Logs stay on disk (`%LOCALAPPDATA%\HubWarden`).
   Downloads from official sources are allowed, but never send installed software, drivers, paths or IDs in requests:
   fetch whole public feeds (e.g. CVE/NVD/KEV data sets) and match locally. Windows Update driver lookups go through the OS (WUA).
+  Every HttpClient uses `NetworkPolicy.CreateHandler()` (Offline mode, site allowlist, local download log): a new site = a new `NetworkPolicy.Domains` entry.
 - UI never elevated. New admin action = new `ElevatedCommand` value + handler in the helper + test in `HelperArgumentsTests`.
 - Any system change: call `IRestorePointService.CreateAsync` first and stop on failure. An elevated command
   that changes the system may instead create the restore point itself first (one UAC prompt), e.g. `InstallDriverUpdates`.

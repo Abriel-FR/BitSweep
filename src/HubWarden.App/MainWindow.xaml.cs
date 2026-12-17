@@ -88,6 +88,14 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             });
         }
 
+        // ST-04: Help sits just above Settings, as on the mockup.
+        Nav.FooterMenuItems.Add(new NavigationViewItem
+        {
+            Content = "Help",
+            Tag = "help",
+            Icon = new FontIcon { Glyph = "\uE897" },
+        });
+
         if (Content is FrameworkElement themed)
         {
             ColourNavIcons(themed);
@@ -229,7 +237,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
                 ? value as Microsoft.UI.Xaml.Media.Brush
                 : null)
             .FirstOrDefault(b => b is not null);
-        foreach (var item in Nav.MenuItems.OfType<NavigationViewItem>())
+        foreach (var item in Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>())
         {
             if (item.Icon is FontIcon icon)
             {
@@ -265,6 +273,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         if (args.SelectedItemContainer?.Tag is "home")
         {
             ContentFrame.Navigate(typeof(HomePage), _home, transition);
+            return;
+        }
+
+        if (args.SelectedItemContainer?.Tag is "help")
+        {
+            ContentFrame.Navigate(typeof(HelpPage), null, transition);
             return;
         }
 

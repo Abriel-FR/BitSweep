@@ -48,7 +48,7 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
   Windows security tiles wrap). No card may be cut off.
 
 ## Shell
-- Title bar: logo mark + "Hub" / "Warden" (Azur) wordmark. No Mica: flat `HwNavBackgroundBrush` behind the pane, `HwBackgroundBrush` behind pages.
+- Title bar (60 px): logo mark 38 px + "Hub" / "Warden" (Azur) wordmark at 32 px (doubled at the client's request). No Mica: flat `HwNavBackgroundBrush` behind the pane, `HwBackgroundBrush` behind pages.
 - Left menu in mockup order (Home, Disk, Drivers, CVE, Registry); Home opens at launch. Selected item = inset fill + Azur bar.
   Menu icons in Azur, 18 px (client feedback after the first real-PC test).
 - Zoom for the whole app: Ctrl + / Ctrl - / Ctrl 0 and Ctrl + wheel, 50 % to 150 % by 10 %, remembered between runs.

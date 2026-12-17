@@ -26,6 +26,8 @@
         IsBackButtonVisible="Collapsed"
         IsSettingsVisible="True"
         OpenPaneLength="240"
+        HorizontalContentAlignment="Stretch"
+        VerticalContentAlignment="Stretch"
         Loaded="OnNavLoaded"
         SelectionChanged="OnSelectionChanged">
       <NavigationView.PaneFooter>
@@ -42,13 +44,16 @@
         </Border>
       </NavigationView.PaneFooter>
       <!-- Zoom (Ctrl + / - / 0, Ctrl + wheel): the frame is laid out at width / zoom then scaled, so pages
-           reflow instead of being cut. -->
-      <Grid x:Name="ZoomHost" SizeChanged="OnZoomHostSizeChanged">
-        <Frame x:Name="ContentFrame" HorizontalAlignment="Left" VerticalAlignment="Top">
-          <Frame.RenderTransform>
-            <ScaleTransform x:Name="ZoomTransform" />
-          </Frame.RenderTransform>
-        </Frame>
+           reflow instead of being cut. The Canvas reports no size of its own, so ZoomHost always takes the
+           window's size (and SizeChanged fires when it grows) instead of keeping the frame's last width. -->
+      <Grid x:Name="ZoomHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" SizeChanged="OnZoomHostSizeChanged">
+        <Canvas>
+          <Frame x:Name="ContentFrame">
+            <Frame.RenderTransform>
+              <ScaleTransform x:Name="ZoomTransform" />
+            </Frame.RenderTransform>
+          </Frame>
+        </Canvas>
         <Border
             x:Name="ZoomBadge"
             Margin="0,0,24,24"

@@ -45,6 +45,7 @@ public sealed partial class DiskPage : Page
         ViewModel.TreeChanged += OnTreeChanged;
         ViewModel.ConfirmRecycleAsync = ConfirmRecycleAsync;
         ViewModel.Duplicates.ConfirmAsync = ConfirmDuplicatesAsync;
+        ViewModel.PickCsvPathAsync = PickCsvPathAsync;
         BuildLegend();
         DrawTreemap();
     }
@@ -55,6 +56,7 @@ public sealed partial class DiskPage : Page
         ViewModel.TreeChanged -= OnTreeChanged;
         ViewModel.ConfirmRecycleAsync = null;
         ViewModel.Duplicates.ConfirmAsync = null;
+        ViewModel.PickCsvPathAsync = null;
         base.OnNavigatedFrom(e);
     }
 
@@ -225,6 +227,15 @@ public sealed partial class DiskPage : Page
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.Services.GetRequiredService<MainWindow>());
         WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
         return (await picker.PickSingleFolderAsync())?.Path;
+    }
+
+    private async Task<string?> PickCsvPathAsync(string suggestedName)
+    {
+        var picker = new FileSavePicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary, SuggestedFileName = suggestedName };
+        picker.FileTypeChoices.Add("CSV (Excel)", [".csv"]);
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.Services.GetRequiredService<MainWindow>());
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+        return (await picker.PickSaveFileAsync())?.Path;
     }
 
     private async Task<bool> ConfirmDuplicatesAsync(int count, long bytes)

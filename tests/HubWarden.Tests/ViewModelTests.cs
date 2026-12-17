@@ -76,7 +76,7 @@ public class ViewModelTests
     public async Task Restore_point_result_maps_to_message(ElevationExitCode code, MessageKind expected)
     {
         var restore = new FakeRestore(new ElevationResult(code));
-        var vm = new SettingsViewModel(restore);
+        var vm = new SettingsViewModel(restore, settings: new HubWarden.Core.Settings.AppSettingsStore(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "settings.json")));
 
         await vm.CreateRestorePointCommand.ExecuteAsync(null);
 

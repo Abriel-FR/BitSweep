@@ -3,6 +3,7 @@ using System.Reflection;
 using HubWarden.Core.Elevation;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Restore;
+using HubWarden.Core.Settings;
 using HubWarden.Presentation.Updates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,6 +22,7 @@ public sealed class SettingsViewModel : ObservableObject
 {
     private readonly IRestorePointService _restorePoints;
     private readonly AppUpdateService? _updates;
+    private readonly AppSettingsStore _settings;
     private string _message = string.Empty;
     private MessageKind _messageKind;
     private AvailableUpdate? _update;
@@ -30,14 +32,66 @@ public sealed class SettingsViewModel : ObservableObject
     private double _downloadProgress;
     private bool _isUpdateBusy;
 
-    public SettingsViewModel(IRestorePointService restorePoints, AppUpdateService? updates = null)
+    public SettingsViewModel(IRestorePointService restorePoints, AppUpdateService? updates = null, AppSettingsStore? settings = null)
     {
         _restorePoints = restorePoints;
         _updates = updates;
+        _settings = settings ?? new AppSettingsStore(AppSettingsStore.DefaultPath);
+        _settings.Changed += (_, _) => OnPropertyChanged(nameof(ThemeIndex));
+        ResetSettingsCommand = new RelayCommand(ResetSettings);
         CreateRestorePointCommand = new AsyncRelayCommand(CreateRestorePointAsync);
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => _updates is not null && !IsUpdateBusy);
         DownloadUpdateCommand = new AsyncRelayCommand(DownloadUpdateAsync, () => Update is not null && _installerPath is null && !IsUpdateBusy);
         RunInstallerCommand = new AsyncRelayCommand(RunInstallerAsync, () => _installerPath is not null && !IsUpdateBusy);
+    }
+
+    // ---- Appearance and reset (ST-01) ----
+
+    /// <summary>Theme choice for the segmented control: 0 System, 1 Light, 2 Dark.</summary>
+    public int ThemeIndex
+    {
+        get => (int)_settings.Current.Theme;
+        set
+        {
+            if (value is < 0 or > 2 || value == (int)_settings.Current.Theme)
+            {
+                return;
+            }
+
+            var theme = (AppTheme)value;
+            if (!_settings.Update(s => s with { Theme = theme }))
+            {
+                ShowMessage("The setting applies now but could not be saved for next time.", MessageKind.Warning);
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Back to default settings. Scans, backups and logs are kept.</summary>
+    public IRelayCommand ResetSettingsCommand { get; }
+
+    /// <summary>Where the local log files are (never sent anywhere).</summary>
+    public static string LogsFolder => AppLog.DefaultFolder;
+
+    public static Uri ProjectPage => new($"https://github.com/{AppUpdate.Repository}");
+
+    public static Uri ReleaseNotesPage => new($"https://github.com/{AppUpdate.Repository}/releases");
+
+    private void ResetSettings()
+    {
+        var saved = _settings.Reset();
+        AppLog.Current.Info("settings", "reset to defaults");
+        ShowMessage(
+            saved ? "Settings are back to their defaults. Your scans, backups and logs are kept." : "Settings are back to their defaults for now, but the settings file could not be deleted.",
+            saved ? MessageKind.Success : MessageKind.Warning);
+    }
+
+    private void ShowMessage(string message, MessageKind kind)
+    {
+        MessageKind = MessageKind.None;
+        Message = message;
+        MessageKind = kind;
     }
 
     // ---- S-07: new HubWarden version ----

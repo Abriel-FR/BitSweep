@@ -4,6 +4,7 @@ using HubWarden.Core.Health;
 using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Core.Restore;
+using HubWarden.Core.Settings;
 using HubWarden.Modules.Cve;
 using HubWarden.Modules.Disk;
 using HubWarden.Modules.Drivers;
@@ -64,6 +65,7 @@ public partial class App : Application
         services.AddSingleton<IShellFileService, ShellFileService>();
         services.AddSingleton<ISystemInfo, SystemInfo>();
 
+        services.AddSingleton(_ => new AppSettingsStore(AppSettingsStore.DefaultPath));
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton(_ => new AppUpdateService(AppUpdateService.CreateHttpClient(), AppUpdateService.DefaultFolder));
         services.AddSingleton<SettingsViewModel>();

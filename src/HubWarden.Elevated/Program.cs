@@ -25,6 +25,7 @@ internal static class Program
                 ElevatedCommand.InstallDriverUpdates => DriverUpdates.Install(arguments),
                 ElevatedCommand.CleanRegistry => RegistryCleanup.Clean(arguments),
                 ElevatedCommand.RestoreRegistryBackup => RegistryRestore.Restore(arguments),
+                ElevatedCommand.RollbackDriver => DriverRollbackCommand.Run(arguments),
                 _ => ElevationExitCode.UnknownCommand,
             });
         }

@@ -61,7 +61,9 @@ public sealed class DiskCsvExportTests
             await vm.ExportCsvCommand.ExecuteAsync(null);
             var bytes = await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken);
             Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]);
-            Assert.StartsWith("Exported ", vm.Status, StringComparison.Ordinal);
+            Assert.Contains("Path", System.Text.Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
+            Assert.False(vm.HasError);
+            // Status is not asserted: a late scan progress report (thread pool, no UI context in tests) can overwrite it.
         }
         finally
         {

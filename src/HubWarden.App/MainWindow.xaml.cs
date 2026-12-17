@@ -1,4 +1,5 @@
 using HubWarden.App.Views;
+using HubWarden.Core.Settings;
 using HubWarden.Presentation;
 using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Disk;
@@ -29,7 +30,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private readonly SettingsViewModel _settings;
     private bool _updateWatchStarted;
 
-    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry, HomeViewModel home, SettingsViewModel settings)
+    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry, HomeViewModel home, SettingsViewModel settings, AppSettingsStore appSettings)
     {
         _settings = settings;
         _home = home;
@@ -51,12 +52,16 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         Title = "HubWarden";
         if (Content is FrameworkElement root)
         {
+            ApplyTheme(root, appSettings.Current.Theme);
             UpdateAppIcon(root.ActualTheme);
+            UpdateCaptionButtons(root.ActualTheme);
             root.ActualThemeChanged += (sender, _) =>
             {
                 UpdateAppIcon(sender.ActualTheme);
+                UpdateCaptionButtons(sender.ActualTheme);
                 ColourNavIcons(sender);
             };
+            appSettings.Changed += (_, s) => ApplyTheme(root, s.Theme);
         }
 
         ExtendsContentIntoTitleBar = true;
@@ -320,6 +325,26 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         {
             Nav.SelectedItem = item;
         }
+    }
+
+    // ST-01: "System" follows Windows; Light or Dark force the whole window.
+    private static void ApplyTheme(FrameworkElement root, AppTheme theme) => root.RequestedTheme = theme switch
+    {
+        AppTheme.Light => ElementTheme.Light,
+        AppTheme.Dark => ElementTheme.Dark,
+        _ => ElementTheme.Default,
+    };
+
+    // The caption buttons (minimise, maximise, close) are drawn by Windows and do not follow RequestedTheme.
+    private void UpdateCaptionButtons(ElementTheme theme)
+    {
+        var bar = AppWindow.TitleBar;
+        var light = theme == ElementTheme.Light;
+        bar.ButtonForegroundColor = light ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White;
+        bar.ButtonHoverForegroundColor = bar.ButtonForegroundColor;
+        bar.ButtonHoverBackgroundColor = light ? Windows.UI.Color.FromArgb(0x18, 0, 0, 0) : Windows.UI.Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF);
+        bar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+        bar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
     }
 
     // Title bar logo follows the app theme (Ice White eye on dark, Graphite eye on light).

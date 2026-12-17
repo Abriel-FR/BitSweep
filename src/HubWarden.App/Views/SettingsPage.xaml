@@ -4,87 +4,114 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:views="using:HubWarden.App.Views"
+    xmlns:controls="using:HubWarden.App.Controls"
+    xmlns:p="using:HubWarden.Presentation"
     Background="Transparent">
 
-  <ScrollViewer>
-    <StackPanel Padding="36,24,36,24" Spacing="16" MaxWidth="1100" HorizontalAlignment="Stretch">
+  <!-- "Paramètres v2" board (docs/design.md, Settings pages): sections, not cards; a sub-menu on the left
+       scrolls the single column (max 720 px) to the chosen section. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Border Padding="32,24,32,16" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource HwCardStrokeBrush}">
       <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" />
+    </Border>
 
-      <TextBlock Text="System protection" Style="{StaticResource BodyStrongTextBlockStyle}" />
-      <Border Style="{StaticResource CardStyle}">
-        <Grid ColumnSpacing="16">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <StackPanel Spacing="2">
-            <TextBlock Text="Restore point" />
-            <TextBlock
-                TextWrapping="Wrap"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="HubWarden creates one automatically before changing your system. You can also create one now." />
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="210" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <ListView
+          x:Name="SectionList"
+          Padding="12,20,12,20"
+          SelectionMode="Single"
+          SelectionChanged="OnSectionChosen">
+        <x:String>Appearance</x:String>
+        <x:String>System protection</x:String>
+        <x:String>About</x:String>
+      </ListView>
+
+      <ScrollViewer x:Name="Scroller" Grid.Column="1">
+        <StackPanel Padding="28,20,48,40" Spacing="40" MaxWidth="796" HorizontalAlignment="Left">
+
+          <InfoBar
+              IsClosable="True"
+              Message="{x:Bind ViewModel.Message, Mode=OneWay}"
+              Severity="{x:Bind views:SettingsPage.ToSeverity(ViewModel.MessageKind), Mode=OneWay}"
+              IsOpen="{x:Bind views:SettingsPage.HasMessage(ViewModel.MessageKind), Mode=OneWay}" />
+
+          <StackPanel x:Name="AppearanceSection">
+            <controls:SettingsSectionHeader Title="Appearance" Description="How HubWarden looks." />
+            <controls:SettingRow IsFirst="True" Title="Theme" Description="Follow Windows or force light or dark.">
+              <controls:SettingRow.Action>
+                <RadioButtons SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}" MaxColumns="3">
+                  <x:String>System</x:String>
+                  <x:String>Light</x:String>
+                  <x:String>Dark</x:String>
+                </RadioButtons>
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
           </StackPanel>
-          <Button
-              Grid.Column="1"
-              VerticalAlignment="Center"
-              Content="Create restore point"
-              Command="{x:Bind ViewModel.CreateRestorePointCommand}" />
-        </Grid>
-      </Border>
-      <InfoBar
-          IsClosable="True"
-          Message="{x:Bind ViewModel.Message, Mode=OneWay}"
-          Severity="{x:Bind views:SettingsPage.ToSeverity(ViewModel.MessageKind), Mode=OneWay}"
-          IsOpen="{x:Bind views:SettingsPage.HasMessage(ViewModel.MessageKind), Mode=OneWay}" />
 
-      <TextBlock Text="Updates" Style="{StaticResource BodyStrongTextBlockStyle}" />
-      <Border Style="{StaticResource CardStyle}">
-        <StackPanel Spacing="12">
-          <Grid ColumnSpacing="16">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="2">
-              <TextBlock Text="New HubWarden version" />
+          <StackPanel x:Name="ProtectionSection">
+            <controls:SettingsSectionHeader Title="System protection" Description="Safety net before any change." />
+            <controls:SettingRow IsFirst="True" Title="Restore point" Description="Created automatically before every change. You can also create one now.">
+              <controls:SettingRow.Action>
+                <Button Content="Create now" Command="{x:Bind ViewModel.CreateRestorePointCommand}" />
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+          </StackPanel>
+
+          <StackPanel x:Name="AboutSection">
+            <controls:SettingsSectionHeader Title="About" Description="{x:Bind views:SettingsPage.AboutLine}" />
+            <controls:SettingRow IsFirst="True" Title="Updates" Description="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}">
+              <controls:SettingRow.Action>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="Check now" Command="{x:Bind ViewModel.CheckUpdateCommand}" />
+                  <HyperlinkButton Content="What's new" NavigateUri="{x:Bind ViewModel.ReleasePage, Mode=OneWay}" />
+                </StackPanel>
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+            <StackPanel Spacing="8" Padding="0,0,0,14" Visibility="{x:Bind ViewModel.HasUpdate, Mode=OneWay}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Style="{StaticResource AccentButtonStyle}" Content="Download and verify" Command="{x:Bind ViewModel.DownloadUpdateCommand}" />
+                <Button Content="Install" Command="{x:Bind ViewModel.RunInstallerCommand}" Visibility="{x:Bind ViewModel.IsInstallerReady, Mode=OneWay}" />
+              </StackPanel>
+              <ProgressBar Value="{x:Bind ViewModel.DownloadProgress, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay}" />
               <TextBlock
                   TextWrapping="Wrap"
-                  Style="{StaticResource CaptionTextBlockStyle}"
+                  FontSize="13"
                   Foreground="{ThemeResource HwTextSecondaryBrush}"
-                  Text="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}" />
+                  Text="Only the public release list of github.com/Abriel-FR/HubWarden is read. Nothing about your PC is sent. The installer is checked against the SHA-256 published on GitHub before it can run, and again just before it starts." />
             </StackPanel>
-            <Button Grid.Column="1" VerticalAlignment="Center" Content="Check now" Command="{x:Bind ViewModel.CheckUpdateCommand}" />
-          </Grid>
-          <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasUpdate, Mode=OneWay}">
-            <Button Style="{StaticResource AccentButtonStyle}" Content="Download and verify" Command="{x:Bind ViewModel.DownloadUpdateCommand}" />
-            <Button Content="Install" Command="{x:Bind ViewModel.RunInstallerCommand}" Visibility="{x:Bind ViewModel.IsInstallerReady, Mode=OneWay}" />
-            <HyperlinkButton Content="What's new" NavigateUri="{x:Bind ViewModel.ReleasePage, Mode=OneWay}" />
+            <controls:SettingRow Title="Source code" Description="Free and open-source software, licensed under the GNU GPL v3.">
+              <controls:SettingRow.Action>
+                <HyperlinkButton Content="GitHub project" NavigateUri="{x:Bind p:SettingsViewModel.ProjectPage}" />
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+            <controls:SettingRow Title="Logs" Description="Kept on this PC for 7 days. Never sent anywhere.">
+              <controls:SettingRow.Action>
+                <Button Content="Open folder" Click="OnOpenLogs" />
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
+            <controls:SettingRow Title="Reset all settings" Description="Back to defaults. Your scans, backups and logs are kept.">
+              <controls:SettingRow.Action>
+                <Button
+                    Content="Reset"
+                    Background="Transparent"
+                    Foreground="{ThemeResource HwStatusCriticalTextBrush}"
+                    BorderBrush="{ThemeResource HwStatusCriticalBrush}"
+                    Click="OnResetSettings" />
+              </controls:SettingRow.Action>
+            </controls:SettingRow>
           </StackPanel>
-          <ProgressBar Value="{x:Bind ViewModel.DownloadProgress, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay}" />
-          <TextBlock
-              TextWrapping="Wrap"
-              Style="{StaticResource CaptionTextBlockStyle}"
-              Foreground="{ThemeResource HwTextSecondaryBrush}"
-              Text="Only the public release list of github.com/Abriel-FR/HubWarden is read. Nothing about your PC is sent. The installer is checked against the SHA-256 published on GitHub before it can run, and again just before it starts." />
         </StackPanel>
-      </Border>
-
-      <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" />
-      <Border Style="{StaticResource CardStyle}">
-        <StackPanel Spacing="4">
-          <TextBlock>
-            <Run Text="HubWarden" FontWeight="SemiBold" />
-            <Run Text="{x:Bind views:SettingsPage.Version}" />
-          </TextBlock>
-          <TextBlock
-              TextWrapping="Wrap"
-              Style="{StaticResource CaptionTextBlockStyle}"
-              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-              Text="Free and open-source software, licensed under the GNU GPL v3." />
-          <HyperlinkButton Content="Source code and license" NavigateUri="https://github.com/Abriel-FR/HubWarden" Padding="0" />
-        </StackPanel>
-      </Border>
-    </StackPanel>
-  </ScrollViewer>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
 </Page>

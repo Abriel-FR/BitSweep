@@ -1,0 +1,12 @@
+﻿HubWarden fonctionne entièrement sur votre ordinateur.
+
+- Aucune télémétrie, aucune statistique d'usage, aucun rapport de plantage, aucun compte, aucune IA en ligne.
+- HubWarden n'envoie jamais le nom d'un programme, d'un pilote, d'un fichier, d'un chemin ni aucun identifiant.
+- Le réseau n'est utilisé que quand vous cliquez sur un bouton, et seulement pour télécharger des données publiques (listes de failles du NVD et de la CISA, nouvelles versions de HubWarden sur GitHub). Les mises à jour de pilotes et de programmes sont faites par Windows lui-même (Windows Update, winget).
+- Le mode hors ligne (Settings) bloque tout téléchargement. La liste des sites autorisés est affichée dans Settings, et chaque téléchargement est noté dans un journal sur ce PC.
+- Rien ne tourne en arrière-plan : aucun service, aucune entrée de démarrage, aucune tâche planifiée.
+- Votre système n'est modifié qu'après votre confirmation, et un point de restauration système est créé avant. Les corrections du registre sont sauvegardées et peuvent être restaurées.
+- Désinstallation depuis Paramètres Windows > Applications. Vos données sont dans %LOCALAPPDATA%\HubWarden ; supprimez ce dossier pour les effacer.
+
+Politique de confidentialité complète (en anglais) : https://github.com/Abriel-FR/HubWarden/blob/main/PRIVACY.md
+Vérifier ces engagements vous-même : https://github.com/Abriel-FR/HubWarden/blob/main/docs/TRANSPARENCY.md

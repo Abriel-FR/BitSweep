@@ -1,0 +1,12 @@
+﻿HubWarden works entirely on your computer.
+
+- No telemetry, no analytics, no crash reporting, no account, no online AI.
+- HubWarden never sends the name of a program, a driver, a file, a path or any identifier.
+- Network access only happens when you click a button, and only to download public data (vulnerability lists from NVD and CISA, new HubWarden versions from GitHub). Driver and program updates are made by Windows itself (Windows Update, winget).
+- Offline mode (Settings) blocks every download. The list of allowed sites is shown in Settings, and each download is written to a log on this PC.
+- Nothing runs in the background: no service, no startup entry, no scheduled task.
+- Your system is only changed after you confirm, and a System Restore point is created first. Registry fixes are backed up and can be restored.
+- Uninstall from Windows Settings > Apps. Your data is in %LOCALAPPDATA%\HubWarden; delete that folder to remove it.
+
+Full privacy policy: https://github.com/Abriel-FR/HubWarden/blob/main/PRIVACY.md
+How to check these promises yourself: https://github.com/Abriel-FR/HubWarden/blob/main/docs/TRANSPARENCY.md

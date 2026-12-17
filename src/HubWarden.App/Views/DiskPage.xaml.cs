@@ -45,6 +45,7 @@ public sealed partial class DiskPage : Page
         ViewModel.TreeChanged += OnTreeChanged;
         ViewModel.ConfirmRecycleAsync = ConfirmRecycleAsync;
         ViewModel.Duplicates.ConfirmAsync = ConfirmDuplicatesAsync;
+        BuildLegend();
         DrawTreemap();
     }
 
@@ -67,6 +68,11 @@ public sealed partial class DiskPage : Page
         if (e.PropertyName == nameof(DiskViewModel.SelectedRow))
         {
             UpdateHighlight();
+        }
+
+        if (e.PropertyName == nameof(DiskViewModel.TypeBreakdown))
+        {
+            BuildLegend();
         }
 
         // "Analyze this folder" and "Up" change the target: keep the drive cards in step.
@@ -251,28 +257,55 @@ public sealed partial class DiskPage : Page
         [FileFamily.Other] = Windows.UI.Color.FromArgb(255, 0x9A, 0xA2, 0xAE),
     };
 
-    private static readonly (FileFamily Family, string Label)[] LegendLabels =
-    [
-        (FileFamily.Video, "Video"),
-        (FileFamily.Image, "Image"),
-        (FileFamily.Audio, "Audio"),
-        (FileFamily.Archive, "Archive"),
-        (FileFamily.Document, "Document"),
-        (FileFamily.Program, "Program"),
-        (FileFamily.DiskImage, "Disk image"),
-        (FileFamily.System, "App/game data"),
-        (FileFamily.Other, "Other"),
-    ];
-
     private static Windows.UI.Color FolderColor(int depth) => Windows.UI.Color.FromArgb((byte)(20 + (depth * 12)), 0x80, 0x80, 0x80);
 
+    // Legend order before a scan; after a scan the families are listed by size (D-05).
+    private static readonly FileFamily[] LegendOrder =
+    [
+        FileFamily.Video, FileFamily.Image, FileFamily.Audio, FileFamily.Archive, FileFamily.Document,
+        FileFamily.Program, FileFamily.DiskImage, FileFamily.System, FileFamily.Other,
+    ];
+
+    /// <summary>
+    /// Legend of the map. After a scan it doubles as the type breakdown (D-05):
+    /// a bar split by file type, then each type with its size and share, largest first.
+    /// </summary>
     private void BuildLegend()
     {
         TreemapLegend.Children.Clear();
-        TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(2)), "Folder"));
-        foreach (var (family, label) in LegendLabels)
+        TypeBar.Children.Clear();
+        TypeBar.ColumnDefinitions.Clear();
+
+        var breakdown = ViewModel?.TypeBreakdown ?? [];
+        TypeBar.Visibility = breakdown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (breakdown.Count == 0)
         {
-            TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FamilyColors[family]), label));
+            TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FolderColor(2)), "Folder"));
+            foreach (var family in LegendOrder)
+            {
+                TreemapLegend.Children.Add(LegendItem(new Microsoft.UI.Xaml.Media.SolidColorBrush(FamilyColors[family]), DiskViewModel.FamilyLabel(family)));
+            }
+
+            return;
+        }
+
+        foreach (var share in breakdown)
+        {
+            var brush = new Microsoft.UI.Xaml.Media.SolidColorBrush(FamilyColors[share.Family]);
+            var label = DiskViewModel.FamilyLabel(share.Family);
+            var percent = share.Share.ToString("P0", System.Globalization.CultureInfo.CurrentCulture);
+            var detail = $"{label}: {ByteSize.Format(share.Bytes)}, {share.Files:N0} file(s), {percent}";
+
+            TypeBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(share.Share, 0.002), GridUnitType.Star) });
+            var segment = new Microsoft.UI.Xaml.Shapes.Rectangle { Fill = brush };
+            ToolTipService.SetToolTip(segment, detail);
+            Grid.SetColumn(segment, TypeBar.ColumnDefinitions.Count - 1);
+            TypeBar.Children.Add(segment);
+
+            var item = LegendItem(brush, $"{label} {ByteSize.Format(share.Bytes)} · {percent}");
+            ToolTipService.SetToolTip(item, detail);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(item, detail);
+            TreemapLegend.Children.Add(item);
         }
     }
 

@@ -19,6 +19,7 @@ public sealed class DiskViewModel : ObservableObject
     private DriveSummary? _selectedDrive;
     private string? _folder;
     private DiskNode? _root;
+    private IReadOnlyList<FileTypeShare> _typeBreakdown = [];
     private double _progress;
     private bool _isIndeterminate;
     private string _status = "Choose a drive or a folder, then scan.";
@@ -107,6 +108,13 @@ public sealed class DiskViewModel : ObservableObject
     /// <summary>Parent of the current target, or null at the root of a drive.</summary>
     public string? ParentTarget => ScanTarget is { } target ? Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(target)) : null;
 
+    /// <summary>D-05: space of the scanned target split by file type, largest first (empty before a scan).</summary>
+    public IReadOnlyList<FileTypeShare> TypeBreakdown
+    {
+        get => _typeBreakdown;
+        private set => SetProperty(ref _typeBreakdown, value);
+    }
+
     /// <summary>"Duplicates" part of the tab.</summary>
     public DuplicatesViewModel Duplicates { get; }
 
@@ -136,7 +144,13 @@ public sealed class DiskViewModel : ObservableObject
     public DiskNode? Root
     {
         get => _root;
-        private set => SetProperty(ref _root, value);
+        private set
+        {
+            if (SetProperty(ref _root, value))
+            {
+                UpdateTypeBreakdown();
+            }
+        }
     }
 
     public DriveSummary? SelectedDrive
@@ -248,6 +262,16 @@ public sealed class DiskViewModel : ObservableObject
 
         await ScanCommand.ExecuteAsync(null).ConfigureAwait(true);
     }
+
+    private void UpdateTypeBreakdown() => TypeBreakdown = Root is { } root ? FileTypeBreakdown.Of(root) : [];
+
+    /// <summary>Label of a file family, shared by the treemap legend and the type breakdown.</summary>
+    public static string FamilyLabel(FileFamily family) => family switch
+    {
+        FileFamily.DiskImage => "Disk image",
+        FileFamily.System => "App/game data",
+        _ => family.ToString(),
+    };
 
     private void RefreshDrives()
     {
@@ -473,6 +497,7 @@ public sealed class DiskViewModel : ObservableObject
             row.Node.Detach();
             SelectedRow = null;
             Rebuild();
+            UpdateTypeBreakdown();
             TreeChanged?.Invoke(this, EventArgs.Empty);
         }
     }

@@ -141,11 +141,12 @@
               Message="{x:Bind ViewModel.Status, Mode=OneWay}"
               IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" />
 
-          <Grid Grid.Row="2" RowSpacing="12">
-            <Grid.RowDefinitions>
-              <RowDefinition Height="3*" />
-              <RowDefinition Height="2*" MinHeight="160" />
-            </Grid.RowDefinitions>
+          <!-- D-11 (mockup layout): size tree on the left, treemap on the right. -->
+          <Grid Grid.Row="2" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="3*" MinWidth="480" />
+              <ColumnDefinition Width="2*" MinWidth="240" />
+            </Grid.ColumnDefinitions>
           <Grid RowSpacing="4">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
@@ -217,7 +218,7 @@
           </Grid>
 
           <!-- Treemap: drawn in code-behind (one rectangle per file or folder, colored by file type). -->
-          <Grid Grid.Row="1" RowSpacing="4">
+          <Grid Grid.Column="1" RowSpacing="4">
             <Grid.RowDefinitions>
               <RowDefinition Height="*" />
               <RowDefinition Height="Auto" />
@@ -242,7 +243,7 @@
             </Border>
             <StackPanel Grid.Row="1" Spacing="4">
               <!-- Legend: filled in code-behind from the same color table as the map. -->
-              <StackPanel x:Name="TreemapLegend" Orientation="Horizontal" Spacing="16" />
+              <VariableSizedWrapGrid x:Name="TreemapLegend" Orientation="Horizontal" ItemWidth="110" />
               <TextBlock
                   x:Name="TreemapInfo"
                   Text="Hover the map to see a path, click to find it in the list."

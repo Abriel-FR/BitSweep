@@ -89,7 +89,7 @@ public sealed partial class HomePage : Page
 
     /// <summary>Layout by page width in view pixels (so zooming out to 50 % doubles it).</summary>
     internal static string StateFor(double width) =>
-        width >= 1900 ? "UltraWide" : width >= 1180 ? "Wide" : width >= 840 ? "Medium" : "Narrow";
+        width >= 1500 ? "UltraWide" : width >= 1180 ? "Wide" : width >= 840 ? "Medium" : "Narrow";
 
     public static Visibility Not(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 }

@@ -44,7 +44,7 @@ Document `#6F9BE3`, Program `#46BDB4`, Disk image `#D985B5`, System `#8E99BF`, O
 - Lists: two lines per row (name + status on the right, then grey metadata), selected row = inset fill + 2 px Azur bar.
 - Score rings: 0-69 critical, 70-84 warning, 85-100 good. Main home ring in Azur on the score card gradient
   (`HwScoreCardBrush`); each home card has a small ring coloured by its state (`ScoreRing` control).
-- Home adapts to the window width (ultra-wide, from 1900 view px or when zoomed out: flaws and folders in a side column; wide: mockup layout; medium: score and machine stacked; narrow: cards 2 x 2;
+- Home adapts to the window width (ultra-wide, from 1500 view px: a 1920 px screen at 100 %, or zoomed out: flaws and folders in a side column; wide: mockup layout; medium: score and machine stacked; narrow: cards 2 x 2;
   Windows security tiles wrap). No card may be cut off.
 
 ## Shell

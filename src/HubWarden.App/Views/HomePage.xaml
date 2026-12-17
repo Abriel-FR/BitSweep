@@ -13,7 +13,7 @@
          narrow = module cards in 2 x 2. Nothing is cut: every row can wrap or stack. -->
     <VisualStateManager.VisualStateGroups>
       <VisualStateGroup>
-        <!-- Very wide page (big screen or zoomed out): flaws and folders move to a side column, stacked,
+        <!-- Wide page (1920 px screen at 100 %, larger screens, or zoomed out): flaws and folders move to a side column, stacked,
              so the cards use the width instead of leaving empty margins. -->
         <VisualState x:Name="UltraWide">
           <VisualState.Setters>

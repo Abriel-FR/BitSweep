@@ -42,6 +42,26 @@ public sealed class HomeViewModelTests : IDisposable
         });
 
     [Fact]
+    public async Task Largest_folders_mix_the_system_drive_with_other_drives_scanned_in_the_Disk_tab()
+    {
+        var history = _cache + ".folders";
+        try
+        {
+            FolderHistory.Record(history, new DriveFolders(@"D:\", Now, [new FolderSize(@"D:\Games", 200_000_000_000)]));
+            var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache, history);
+
+            await vm.EnsureLoadedAsync();
+
+            Assert.Equal(["D:", "C:"], vm.TopFolders.Select(f => f.Drive));
+            Assert.Contains(FolderHistory.Load(history), d => d.Root == @"C:\");
+        }
+        finally
+        {
+            File.Delete(history);
+        }
+    }
+
+    [Fact]
     public async Task The_first_opening_runs_every_check_and_saves_the_cache()
     {
         var vm = new HomeViewModel(new FakeSystem(), new FixedClock(), Checks(), _cache);
@@ -61,6 +81,7 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.Equal("Actively exploited flaw", vm.VulnerabilityState);
         Assert.Equal("Critical", vm.VulnerabilityKind);
         Assert.Equal("Users", Assert.Single(vm.TopFolders).Name);
+        Assert.Equal("C:", Assert.Single(vm.TopFolders).Drive);
         Assert.Equal("Critical", Assert.Single(vm.LatestFlaws).Kind);
         // Exploited flaw 15 + other vulnerable program 5 + 12 registry leftovers 2.
         Assert.Equal("78", vm.ScoreText);
@@ -142,5 +163,20 @@ public sealed class HomeViewModelTests : IDisposable
         vm.OpenTabCommand.Execute("registry");
 
         Assert.Equal("registry", opened);
+    }
+}
+
+public sealed class FolderRowTests
+{
+    [Theory]
+    [InlineData(@"C:\Users", "C:")]
+    [InlineData(@"d:\Games\Steam", "D:")]
+    [InlineData(@"\\server\share", "")]
+    [InlineData("", "")]
+    public void Drive_IsTheLetterOfThePath(string path, string drive)
+    {
+        var row = new HubWarden.Presentation.Home.FolderRow(path, "1 GB", 100);
+        Assert.Equal(drive, row.Drive);
+        Assert.Equal(drive.Length > 0, row.HasDrive);
     }
 }

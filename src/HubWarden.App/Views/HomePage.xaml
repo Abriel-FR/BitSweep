@@ -127,7 +127,7 @@
         </Border>
 
         <Border x:Name="MachineCard" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="16">
-          <Grid ColumnSpacing="12" VerticalAlignment="Top">
+          <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="*" />
@@ -135,41 +135,67 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Border Grid.Column="0" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
-              <StackPanel Spacing="6">
-                <TextBlock Text="Processor" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Text="{x:Bind ViewModel.Processor, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.ProcessorFull, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                <Border Height="5" />
-                <TextBlock Text="{x:Bind ViewModel.ProcessorDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </StackPanel>
+              <Grid RowSpacing="6">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Processor" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Processor, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.ProcessorFull, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.ProcessorDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              </Grid>
             </Border>
             <Border Grid.Column="1" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
-              <StackPanel Spacing="6">
-                <TextBlock Text="Memory" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Text="{x:Bind ViewModel.Memory, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                <ProgressBar Value="{x:Bind ViewModel.MemoryPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwBrandBrush}" Background="{ThemeResource HwCardStrokeBrush}" />
-                <TextBlock Text="{x:Bind ViewModel.MemoryDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </StackPanel>
+              <Grid RowSpacing="6">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Memory" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Memory, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                <ProgressBar Grid.Row="3" Value="{x:Bind ViewModel.MemoryPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwBrandBrush}" Background="{ThemeResource HwCardStrokeBrush}" />
+                <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.MemoryDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              </Grid>
             </Border>
             <Border Grid.Column="2" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
-              <StackPanel Spacing="6">
-                <TextBlock Text="Graphics" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Text="{x:Bind ViewModel.Graphics, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.GraphicsFull, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                <Border Height="5" />
-                <TextBlock Text="{x:Bind ViewModel.GraphicsDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </StackPanel>
+              <Grid RowSpacing="6">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Graphics" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Graphics, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.GraphicsFull, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.GraphicsDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              </Grid>
             </Border>
             <Border Grid.Column="3" Padding="14,12" CornerRadius="10" Background="{ThemeResource HwCardInsetBrush}">
-              <StackPanel Spacing="6">
-                <TextBlock Text="Disks" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Text="{x:Bind ViewModel.DisksTitle, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                <Grid>
+              <Grid RowSpacing="6">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="Disks" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.DisksTitle, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                <Grid Grid.Row="3">
                   <ProgressBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwStatusGoodBrush}" Background="{ThemeResource HwCardStrokeBrush}"
                       Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Good'), Mode=OneWay}" />
                   <ProgressBar Value="{x:Bind ViewModel.SystemDiskPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwStatusWarningBrush}" Background="{ThemeResource HwCardStrokeBrush}"
                       Visibility="{x:Bind controls:StatusPill.Show(ViewModel.SystemDiskKind, 'Warning'), Mode=OneWay}" />
                 </Grid>
-                <TextBlock Text="{x:Bind ViewModel.DisksDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-              </StackPanel>
+                <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.DisksDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+              </Grid>
             </Border>
           </Grid>
         </Border>

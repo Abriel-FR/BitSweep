@@ -105,6 +105,12 @@ public interface IRegistryView
 
     /// <summary>Raw value (environment variables NOT expanded). Empty name = default value. Null when absent.</summary>
     object? Value(RegistryRoot root, string path, string name);
+
+    /// <summary>
+    /// Whether an administrator may make this change without taking ownership: false for keys that Windows protects
+    /// (e.g. owned by TrustedInstaller). Such entries are never shown, since HubWarden would not be able to remove them.
+    /// </summary>
+    bool CanAdminChange(RegistryTarget target) => true;
 }
 
 public interface IFileProbe

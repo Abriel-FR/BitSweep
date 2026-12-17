@@ -32,6 +32,16 @@ public sealed class RegistryScannerTests
     }
 
     [Fact]
+    public void An_entry_windows_protects_is_never_listed()
+    {
+        var registry = new FakeRegistry()
+            .Set(RegistryRoot.LocalMachine, Run, "OldApp", @"C:\Program Files\OldApp\old.exe")
+            .Protect(RegistryRoot.LocalMachine, Run);
+
+        Assert.Empty(Scan(registry, new FakeFiles()));
+    }
+
+    [Fact]
     public void A_file_that_cannot_be_checked_is_never_reported()
     {
         var registry = new FakeRegistry().Set(RegistryRoot.CurrentUser, Run, "Usb", @"E:\Tools\tool.exe");

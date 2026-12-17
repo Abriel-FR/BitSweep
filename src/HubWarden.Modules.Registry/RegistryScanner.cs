@@ -66,6 +66,10 @@ public sealed class RegistryScanner(IRegistryView registry, IFileProbe files, Pa
         progress?.Report(new ScanProgress(95, "Checking unusual startup hooks..."));
         ScanPersistence(issues);
 
+        // Client rule: never list an entry HubWarden cannot remove. Unusual startup hooks stay visible
+        // whatever their permissions: they are a security warning, not clean-up.
+        issues.RemoveAll(i => i.Category != RegistryCategory.Persistence && !i.Targets.All(registry.CanAdminChange));
+
         progress?.Report(new ScanProgress(100, issues.Count == 0 ? "Nothing to clean." : $"{issues.Count} entries found."));
         return issues;
     }

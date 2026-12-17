@@ -17,7 +17,8 @@
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-3DDC97">
 </p>
 
-> **Pre-release (0.x).** HubWarden is under active development. Version 1.0 is planned for spring 2027.
+> **Version 1.x is out.** All five tabs, the home dashboard, settings and built-in help are available.
+> Releases are **not code-signed yet** (see [Code signing](#code-signing-policy)): check the SHA-256 before installing.
 
 <p align="center">
   <img src="docs/screenshots/vulnerabilities.png" alt="HubWarden Vulnerabilities tab: installed programs with known flaws, severity and the version that fixes them" width="900"><br>
@@ -31,6 +32,8 @@
 - **Nothing leaves your PC.** No telemetry, no analytics, no account, no online AI. HubWarden only *downloads* public
   data (vulnerability lists, Windows Update offers) and compares it with your PC **locally**.
   It never sends the name of a program, a driver, a file or a path. [Read the privacy policy](PRIVACY.md).
+- **Works offline.** One switch in *Settings* blocks every download. The list of sites HubWarden may contact is shown
+  in the app, enforced in the code, and every download is written to a local log.
 - **Safe by design.** The app always runs with standard user rights. Admin actions go through a tiny helper that only
   knows a fixed list of commands, and a **System Restore point** is created before any change.
 - **No background process.** Nothing runs when you don't use it: no service, no tray icon, no "always on" scanner.
@@ -40,7 +43,15 @@
 
 ## Features
 
-> Images below are **design mockups with sample data**. Screenshots of the real app will replace them before 1.0.
+> Images below are **design mockups with sample data**. Screenshots of the real app will replace them soon.
+
+### 🏠 Home dashboard
+
+A global **health score out of 100**, the state of your drives, live CPU / GPU load, Windows security status
+(antivirus, firewall, UAC, updates, Secure Boot) and a summary of each tab with its top actions.
+The score only counts sure findings and shows how it is calculated.
+
+<img src="docs/screenshots/home-light.png" alt="Home dashboard in light theme: health score, PC summary and one card per tab" width="800">
 
 ### 💽 Disk usage
 
@@ -48,11 +59,15 @@ See at a glance what takes up space, in the spirit of WizTree / WinDirStat.
 
 <img src="docs/screenshots/disk.png" alt="Disk tab: folder tree and treemap colored by file type" width="800">
 
+- Drive cards with used space (green, yellow above 75 %, red above 90 %, like File Explorer).
 - Scan a whole drive or a single folder (a full `C:` of ~300 GB is scanned in about a minute, without admin rights).
 - Sortable folder tree that expands on demand, with size, share of the parent, file count and last change.
 - **Treemap** colored by file type (videos, images, archives, programs...). Hover to see a path, click to find it in the tree.
 - Right-click: open in Explorer, copy the path, send to the **Recycle Bin** (never a permanent delete; system and
   program folders are protected).
+- **Analyze this folder** on any line to zoom in, and *Up one level* to come back.
+- Space split by file type under the treemap, and adjustable tree / treemap layout (remembered).
+- **Export to CSV** (protected against spreadsheet formula injection).
 - **Duplicate files finder**: compares sizes, then content hashes, and lets you recycle the extra copies.
 
 ### 🔌 Drivers
@@ -63,6 +78,7 @@ See at a glance what takes up space, in the spirit of WizTree / WinDirStat.
 - Summary cards: drivers installed, devices with a problem, updates available, old drivers (over 5 years without update).
 - **Check for updates through Windows Update**, the official source, exactly like *Settings > Windows Update*.
 - Install the updates you choose, after a restore point, with a single UAC prompt.
+- **Roll back** a driver to its previous version, with a restore point first.
 - For old drivers Windows Update no longer covers: a link to the maker's official site.
 
 ### 🛡️ Vulnerabilities (CVE)
@@ -74,25 +90,31 @@ HubWarden's signature feature: know whether a program you have installed has a *
   checks their SHA-256, and stores them in a local database. Matching happens on your PC.
 - Separates **sure flaws** (your exact version is affected) from **possible matches to check**, and explains *why*
   each program matched.
+- A colored stripe on each program line shows the highest severity at a glance.
 - Shows the severity, whether the flaw is exploited in the wild, and the **version that fixes it**.
 - **Update with winget** in one click (official winget source only, restore point first).
 - **"Not relevant for me"**: hide an alert you have reviewed (kept locally, can be undone).
 
-### 🧹 Registry (coming in sprint 5)
+### 🧹 Registry
 
-A **security clean-up** rather than a cosmetic one: find leftovers that widen the attack surface, such as startup entries,
-services, drivers, COM objects or shell extensions pointing to programs that no longer exist. Every change is previewed,
-backed up and reversible.
+A **security clean-up** rather than a cosmetic one: find leftovers that widen the attack surface.
 
-### 🏠 Home dashboard (coming in sprint 5)
+- Finds startup entries, services, drivers, COM objects and shell extensions pointing to programs that no longer exist,
+  plus persistence points to review (debugger hijacks, AppInit DLLs, Winlogon).
+- Only sure orphans are pre-selected; services, drivers and persistence entries are never selected for you.
+  Each entry explains **why it matters**.
+- Before any removal: a System Restore point, then a `.reg` backup, all with a single UAC prompt.
+- **Restore** any backup later from the app.
 
-A global **health score out of 100**, the state of your drives, and a summary of each tab.
+### ⚙️ Settings and help
 
-<img src="docs/screenshots/home-light.png" alt="Home dashboard in light theme: health score, PC summary and one card per tab" width="800">
+- Settings grouped by section: theme (System, Light, Dark), **offline mode**, the list of sites HubWarden may
+  contact, download log, security databases (size, date, *Update now*, reset), registry backups, logs, reset all.
+- **Check for a new HubWarden version** on demand only (never automatic); the download is verified by its SHA-256.
+- Built-in **Help** page that works offline.
 
 ### Also included
 
-- Light and dark themes that follow your Windows setting.
 - Local activity journal (`%LOCALAPPDATA%\HubWarden\logs`, 7 days): what ran and how long it took, without file or
   program names.
 - Installer that lets you choose the install folder and locks its permissions when you leave *Program Files*.
@@ -105,11 +127,19 @@ A global **health score out of 100**, the state of your drives, and a summary of
 | 2 | Disk usage tab | ✅ Done |
 | 3 | Drivers tab | ✅ Done |
 | 4 | Vulnerabilities tab | ✅ Done |
-| 5 | Registry tab + home dashboard with health score | 🔜 Next |
-| 6 | Polish, settings (offline mode, list of contacted domains), version 1.0 | Planned |
+| 5 | Registry tab + home dashboard with health score | ✅ Done |
+| 6 | Polish: disk tab upgrades, CSV export, driver roll back, update check, version 1.0 | ✅ Done |
+| 7 | Settings in sections, offline mode and site list, built-in help | ✅ Done |
 
-Ideas after 1.0: temporary files clean-up, startup programs, drive health (SMART), exportable health report,
-assisted tidying of personal files, French interface.
+Coming next (subject to change):
+
+- **Drive health (SMART)**: warn before a disk fails.
+- **Temporary files clean-up**.
+- **Exportable health report**.
+- **Scheduled analysis** and an *Ignored items* list shared by all tabs.
+- **Assisted tidying of personal files**: suggestions you approve, fully local and undoable.
+- **French interface**.
+- Being studied: French security news (CERT-FR), real screenshots, WinGet package, code signing.
 
 ## Install
 
@@ -150,12 +180,12 @@ One project per tab (`src/HubWarden.Modules.*`), tests with xUnit v3 (they also 
 
 ## Code signing policy
 
-Pre-releases (0.x) are **not code-signed yet**: Windows SmartScreen may warn you. Check the installer against `SHA256SUMS.txt`.
-We plan to apply for free code signing from [SignPath Foundation](https://signpath.org/) with version 1.0. Once accepted,
-signed releases will follow the policy below.
+Releases are **not code-signed yet**: Windows SmartScreen may warn you. Check the installer against `SHA256SUMS.txt`.
+We plan to apply for free code signing from [SignPath Foundation](https://signpath.org/). The application has **not been
+made yet**, and HubWarden is not signed by SignPath today. If it is accepted, signed releases will follow the policy below.
 
-Only binaries built by the [Release workflow](.github/workflows/release.yml) from this repository's source code are signed.
-Every signing request is approved manually by an approver.
+Only binaries built by the [Release workflow](.github/workflows/release.yml) from this repository's source code will be signed.
+Every signing request will be approved manually by an approver.
 
 Team roles:
 

@@ -275,7 +275,9 @@
             </Border>
             <StackPanel Grid.Row="1" Spacing="4">
               <!-- Legend: filled in code-behind from the same color table as the map. -->
-              <VariableSizedWrapGrid x:Name="TreemapLegend" Orientation="Horizontal" ItemWidth="110" />
+              <!-- D-05: bar split by file type, filled in code-behind after a scan. -->
+              <Grid x:Name="TypeBar" Height="8" CornerRadius="4" Visibility="Collapsed" AutomationProperties.Name="Space by file type" />
+              <VariableSizedWrapGrid x:Name="TreemapLegend" Orientation="Horizontal" ItemWidth="190" />
               <TextBlock
                   x:Name="TreemapInfo"
                   Text="Hover the map to see a path, click to find it in the list."

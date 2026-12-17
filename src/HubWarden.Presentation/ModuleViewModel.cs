@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using System.Collections.ObjectModel;
+using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -100,6 +101,7 @@ public sealed class ModuleViewModel : ObservableObject
         {
             HasError = true;
             Status = $"Scan failed: {ex.Message}";
+            AppLog.Current.Error(_module.Id, "scan failed", ex);
         }
         finally
         {

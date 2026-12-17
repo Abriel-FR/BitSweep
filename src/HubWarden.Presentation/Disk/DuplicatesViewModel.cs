@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
 using HubWarden.Core.Files;
+using HubWarden.Core.Logging;
 using HubWarden.Core.Modules;
 using HubWarden.Modules.Disk;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -195,6 +196,7 @@ public sealed class DuplicatesViewModel : ObservableObject
 #pragma warning restore CA1031
         {
             Status = $"Search failed: {ex.Message}";
+            AppLog.Current.Error("disk", "duplicate search failed", ex);
         }
         finally
         {

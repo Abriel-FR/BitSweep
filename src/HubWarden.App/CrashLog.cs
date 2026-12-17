@@ -25,6 +25,7 @@ internal static class CrashLog
         catch
 #pragma warning restore CA1031
         {
+            // Deliberately ignored: a failure to write the crash log must not hide the original crash.
         }
     }
 }

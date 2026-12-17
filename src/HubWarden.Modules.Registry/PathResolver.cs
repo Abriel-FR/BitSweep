@@ -15,6 +15,7 @@ public sealed partial class PathResolver
     private readonly IFileProbe _files;
     private readonly string _windows;
 
+    /// <summary>Creates a resolver for the given environment and file system probe.</summary>
     /// <param name="environment">Environment variables (case-insensitive keys). Must contain SystemRoot.</param>
     public PathResolver(IReadOnlyDictionary<string, string> environment, IFileProbe files)
     {

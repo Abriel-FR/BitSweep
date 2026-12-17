@@ -27,22 +27,16 @@ public static partial class AppUpdate
     public static AvailableUpdate? PickNewest(string json, Version current)
     {
         ArgumentNullException.ThrowIfNull(current);
-        AvailableUpdate? best = null;
         using var doc = JsonDocument.Parse(json);
         if (doc.RootElement.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
 
-        foreach (var release in doc.RootElement.EnumerateArray())
-        {
-            if (TryRead(release, current.Major == 0, out var update) && update.Version > current && (best is null || update.Version > best.Version))
-            {
-                best = update;
-            }
-        }
-
-        return best;
+        return doc.RootElement.EnumerateArray()
+            .Select(release => TryRead(release, current.Major == 0, out var update) ? update : null)
+            .Where(update => update is not null && update.Version > current)
+            .MaxBy(update => update!.Version);
     }
 
     /// <summary>"1.2.3" from "1.2.3", "1.2.3-beta" or "1.2.3+abc"; 0.0.0 if unreadable.</summary>

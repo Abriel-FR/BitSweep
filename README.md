@@ -150,6 +150,15 @@ Coming next (subject to change):
 
 Requires Windows 11 (x64).
 
+### "Windows protected your PC"?
+
+HubWarden is not code-signed yet (see [Code signing policy](#code-signing-policy)), so Microsoft Defender SmartScreen
+may show this blue window for a new version. It means "not yet known", not "dangerous". Once you have checked the
+SHA-256 (step 2), click **More info**, check that the file name is `HubWarden-Setup-...-x64.exe`, then **Run anyway**.
+If the SHA-256 does not match, do not run it, and please [open an issue](../../issues).
+
+Each release is also sent to Microsoft for analysis as a legitimate program, which helps SmartScreen recognise it sooner.
+
 ## Privacy
 
 This program will not transfer any information to other networked systems unless specifically requested by the user.
@@ -182,10 +191,10 @@ One project per tab (`src/HubWarden.Modules.*`), tests with xUnit v3 (they also 
 ## Code signing policy
 
 **Current status: releases are not code-signed.** Windows SmartScreen may warn you. Check the installer against
-`SHA256SUMS.txt`. We are applying for free code signing from the [SignPath Foundation](https://signpath.org/).
-HubWarden is **not** signed by SignPath today; this section will say so as soon as it is.
+`SHA256SUMS.txt`. We may apply for free code signing from the [SignPath Foundation](https://signpath.org/) once the
+project has a track record; we have not applied yet. Meanwhile each release is submitted to Microsoft for analysis.
 
-Once accepted, signed releases will carry this mention:
+If accepted one day, signed releases will carry this mention:
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 Rules for signed releases:

@@ -92,21 +92,8 @@ public static class NetworkPolicy
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             // Requests made here for redirect hops are ours to dispose; the caller's own request is not.
-            HttpRequestMessage? owned = null;
-            try
-            {
-                return await FollowAsync(request, hop => owned = Replace(owned, hop), cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                owned?.Dispose();
-            }
-        }
-
-        private static HttpRequestMessage Replace(HttpRequestMessage? previous, HttpRequestMessage next)
-        {
-            previous?.Dispose();
-            return next;
+            using var hops = new HopRequests();
+            return await FollowAsync(request, hops.Replace, cancellationToken).ConfigureAwait(false);
         }
 
         private async Task<HttpResponseMessage> FollowAsync(HttpRequestMessage request, Action<HttpRequestMessage> track, CancellationToken cancellationToken)
@@ -149,6 +136,20 @@ public static class NetworkPolicy
 
                 request = copy;
             }
+        }
+
+        // Holds the latest request made for a redirect hop and disposes the one before it.
+        private sealed class HopRequests : IDisposable
+        {
+            private HttpRequestMessage? _current;
+
+            public void Replace(HttpRequestMessage next)
+            {
+                _current?.Dispose();
+                _current = next;
+            }
+
+            public void Dispose() => _current?.Dispose();
         }
 
         private static bool IsRedirect(HttpStatusCode code) =>

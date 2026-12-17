@@ -15,7 +15,23 @@ public sealed partial class DiskPage : Page
     {
         InitializeComponent();
         BuildLegend();
+        ApplySplit(DiskSplit.Load(DiskSplit.DefaultPath));
     }
+
+    // Share of the width given to the tree (D-12), remembered between sessions.
+    private double _treeShare = DiskSplit.Default;
+
+    private void ApplySplit(double share)
+    {
+        _treeShare = DiskSplit.Clamp(share);
+        TreeColumn.Width = new GridLength(_treeShare, GridUnitType.Star);
+        MapColumn.Width = new GridLength(1 - _treeShare, GridUnitType.Star);
+    }
+
+    private void OnSplitterMoved(object? sender, double delta) =>
+        ApplySplit(DiskSplit.Move(_treeShare, delta, SplitGrid.ActualWidth - Splitter.ActualWidth));
+
+    private void OnSplitterCommitted(object? sender, EventArgs e) => DiskSplit.Save(DiskSplit.DefaultPath, _treeShare);
 
     public DiskViewModel ViewModel { get; private set; } = null!;
 

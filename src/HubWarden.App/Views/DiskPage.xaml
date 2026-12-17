@@ -141,11 +141,13 @@
               Message="{x:Bind ViewModel.Status, Mode=OneWay}"
               IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}" />
 
-          <!-- D-11 (mockup layout): size tree on the left, treemap on the right. -->
-          <Grid Grid.Row="2" ColumnSpacing="16">
+          <!-- D-11 (mockup layout): size tree on the left, treemap on the right.
+               D-12: the bar between them can be dragged; the split is remembered (code-behind). -->
+          <Grid x:Name="SplitGrid" Grid.Row="2" ColumnSpacing="4">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="3*" MinWidth="480" />
-              <ColumnDefinition Width="2*" MinWidth="240" />
+              <ColumnDefinition x:Name="TreeColumn" Width="3*" MinWidth="360" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition x:Name="MapColumn" Width="2*" MinWidth="200" />
             </Grid.ColumnDefinitions>
           <Grid RowSpacing="4">
             <Grid.RowDefinitions>
@@ -218,7 +220,11 @@
           </Grid>
 
           <!-- Treemap: drawn in code-behind (one rectangle per file or folder, colored by file type). -->
-          <Grid Grid.Column="1" RowSpacing="4">
+          <controls:SplitterBar x:Name="Splitter" Grid.Column="1" Moved="OnSplitterMoved" Committed="OnSplitterCommitted">
+            <Rectangle Width="2" RadiusX="1" RadiusY="1" Margin="0,8" HorizontalAlignment="Center" Fill="{ThemeResource HwCardStrokeBrush}" />
+          </controls:SplitterBar>
+
+          <Grid Grid.Column="2" RowSpacing="4">
             <Grid.RowDefinitions>
               <RowDefinition Height="*" />
               <RowDefinition Height="Auto" />

@@ -16,6 +16,14 @@ public sealed partial class DiskPage : Page
         InitializeComponent();
         BuildLegend();
         ApplySplit(DiskSplit.Load(DiskSplit.DefaultPath));
+        Splitter.ClampOffset = ClampSplitPreview;
+    }
+
+    // The drag preview stops where the columns would stop (same limits as DiskSplit).
+    private double ClampSplitPreview(double offset)
+    {
+        var width = SplitGrid.ActualWidth - Splitter.ActualWidth;
+        return width <= 0 ? 0 : (DiskSplit.Move(_treeShare, offset, width) - _treeShare) * width;
     }
 
     // Share of the width given to the tree (D-12), remembered between sessions.

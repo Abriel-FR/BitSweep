@@ -185,7 +185,7 @@ public sealed class DuplicatesViewModel : ObservableObject
 
             Status = Groups.Count == 0
                 ? "No duplicates found."
-                : $"{Groups.Count} group(s) of duplicates, {ByteSize.Format(groups.Sum(g => g.WastedBytes))} could be freed. Tick the copies to remove.";
+                : $"{Groups.Count} group(s) of duplicates, {ByteSize.Format(groups.Sum(g => g.WastedBytes))} could be freed. Select the copies to remove.";
         }
         catch (OperationCanceledException)
         {
@@ -243,14 +243,14 @@ public sealed class DuplicatesViewModel : ObservableObject
 
         if (Groups.Any(g => g.Files.All(f => f.IsMarked)))
         {
-            Status = "Keep at least one copy in each group: untick one file where all are ticked.";
+            Status = "Keep at least one copy in each group: unselect one file where all are selected.";
             return;
         }
 
         var marked = Groups.SelectMany(g => g.Files.Where(f => f.IsMarked).Select(f => (Group: g, File: f))).ToList();
         if (marked.Count == 0)
         {
-            Status = "Nothing ticked.";
+            Status = "Nothing selected.";
             return;
         }
 

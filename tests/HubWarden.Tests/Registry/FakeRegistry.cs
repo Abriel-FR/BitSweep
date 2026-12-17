@@ -7,6 +7,17 @@ internal sealed class FakeRegistry : IRegistryView
 {
     private readonly Dictionary<string, Dictionary<string, object>> _keys = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Keys an administrator cannot change (e.g. owned by TrustedInstaller), as "root:path".</summary>
+    public HashSet<string> Protected { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool CanAdminChange(RegistryTarget target) => !Protected.Contains(Key(target.Root, target.KeyPath));
+
+    public FakeRegistry Protect(RegistryRoot root, string path)
+    {
+        Protected.Add(Key(root, path));
+        return this;
+    }
+
     public FakeRegistry Set(RegistryRoot root, string path, string name, object value)
     {
         // Create every parent so SubKeyNames works.

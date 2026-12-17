@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Runtime.Versioning;
 using System.Security;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Microsoft.Win32;
 
 namespace HubWarden.Modules.Registry;
@@ -44,6 +46,52 @@ public sealed class WindowsRegistryView : IRegistryView
                 return (kind, data);
             },
             null);
+
+    public bool CanAdminChange(RegistryTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        // The user's own keys are theirs to change.
+        if (target.Root == RegistryRoot.CurrentUser)
+        {
+            return true;
+        }
+
+        var needed = target.Action == RegistryAction.DeleteKey ? RegistryRights.Delete : RegistryRights.SetValue;
+        try
+        {
+            using var hive = OpenHive(target.Root);
+            using var key = hive.OpenSubKey(target.KeyPath, RegistryKeyPermissionCheck.Default, RegistryRights.ReadPermissions);
+            if (key is null)
+            {
+                return true; // already gone: the analysis will not list it anyway
+            }
+
+            var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+            var allowed = false;
+            foreach (RegistryAccessRule rule in key.GetAccessControl(AccessControlSections.Access).GetAccessRules(true, true, typeof(SecurityIdentifier)))
+            {
+                if (!admins.Equals(rule.IdentityReference) || (rule.RegistryRights & needed) == 0
+                    || rule.PropagationFlags.HasFlag(PropagationFlags.InheritOnly))
+                {
+                    continue;
+                }
+
+                if (rule.AccessControlType == AccessControlType.Deny)
+                {
+                    return false;
+                }
+
+                allowed = true;
+            }
+
+            return allowed;
+        }
+        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return true; // permissions unreadable: keep the entry rather than guess
+        }
+    }
 
     internal static RegistryKey OpenHive(RegistryRoot root) => RegistryKey.OpenBaseKey(
         root == RegistryRoot.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine,

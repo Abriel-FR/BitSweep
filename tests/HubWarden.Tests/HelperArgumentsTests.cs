@@ -111,4 +111,39 @@ public class DriverUpdateArgumentsTests
         Assert.False(HubWarden.Modules.Registry.RegistryBackups.IsValidId(@"..\..\Windows\evil"));
         Assert.False(HubWarden.Modules.Registry.RegistryBackups.IsValidId(@"C:\Users\x\evil.reg"));
     }
+
+    [Fact]
+    public void Device_instance_id_round_trips_through_the_helper_command_line()
+    {
+        const string id = @"PCI\VEN_10DE&DEV_2484&SUBSYS_146B10DE&REV_A1\4&1B2C3D4E&0&0019";
+        var arguments = DriverRollbackArguments.Pack(id);
+
+        var line = HelperArguments.Build(ElevatedCommand.RollbackDriver, arguments);
+        Assert.True(HelperArguments.TryParse(["RollbackDriver", .. arguments], out var command, out var parsed));
+        Assert.Equal(ElevatedCommand.RollbackDriver, command);
+        Assert.StartsWith("RollbackDriver \"", line, StringComparison.Ordinal);
+        Assert.True(DriverRollbackArguments.TryUnpack(parsed, out var unpacked));
+        Assert.Equal(id, unpacked);
+        Assert.True(DriverRollbackArguments.IsValid(@"SWD\MMDEVAPI\{0.0.0.00000000}.{8f2c1a7e-1b4d-4c3e-9a5f-0d1e2f3a4b5c}"));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows\evil.inf")]
+    [InlineData(@"\\server\share")]
+    [InlineData(@"PCI\VEN_1 & calc.exe")]
+    [InlineData(@"USB\VID_1234\x"" /c calc")]
+    [InlineData(@"PCI\VEN_10DE\")]
+    [InlineData("NOBACKSLASH")]
+    [InlineData("")]
+    public void Helper_rejects_anything_but_a_device_instance_id(string argument)
+    {
+        Assert.False(DriverRollbackArguments.TryUnpack([argument], out _));
+    }
+
+    [Fact]
+    public void Helper_takes_exactly_one_device_for_a_rollback()
+    {
+        Assert.False(DriverRollbackArguments.TryUnpack([@"PCI\A\1", @"PCI\B\2"], out _));
+        Assert.False(DriverRollbackArguments.TryUnpack([], out _));
+    }
 }

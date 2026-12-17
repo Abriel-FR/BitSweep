@@ -21,6 +21,7 @@ public sealed partial class DriversPage : Page
         base.OnNavigatedTo(e);
         SyncFilterButtons();
         ViewModel.ConfirmInstallAsync = ConfirmInstallAsync;
+        ViewModel.ConfirmRollbackAsync = ConfirmRollbackAsync;
         await ViewModel.EnsureLoadedAsync();
         RowList.SelectedItem = ViewModel.SelectedRow;
     }
@@ -28,6 +29,7 @@ public sealed partial class DriversPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         ViewModel.ConfirmInstallAsync = null;
+        ViewModel.ConfirmRollbackAsync = null;
         base.OnNavigatedFrom(e);
     }
 
@@ -38,6 +40,26 @@ public sealed partial class DriversPage : Page
         InstallResultKind.Error => InfoBarSeverity.Error,
         _ => InfoBarSeverity.Informational,
     };
+
+    private async Task<bool> ConfirmRollbackAsync(string deviceName)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Roll back this driver?",
+            Content = new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap,
+                Text = $"{deviceName} goes back to the driver it used before its last update, if Windows kept it.\n\n"
+                    + "HubWarden first creates a System Restore point. If that fails, nothing is changed. "
+                    + "Windows will ask for administrator permission. The device may flicker or disconnect for a moment.",
+            },
+            PrimaryButtonText = "Roll back",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
 
     private async Task<bool> ConfirmInstallAsync(int count)
     {

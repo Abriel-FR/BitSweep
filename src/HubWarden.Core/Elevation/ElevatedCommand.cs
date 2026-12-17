@@ -27,6 +27,12 @@ public enum ElevatedCommand
     /// The only argument is the backup id (a timestamp); the helper builds the path itself and checks the file is admin-owned.
     /// </summary>
     RestoreRegistryBackup,
+
+    /// <summary>
+    /// Creates a restore point (stop if it fails), then puts back the previous driver Windows kept for one device
+    /// (like "Roll Back Driver" in Device Manager). The only argument is the device instance ID (see <see cref="DriverRollbackArguments"/>).
+    /// </summary>
+    RollbackDriver,
 }
 
 /// <summary>Exit codes shared by the helper and the app.</summary>
@@ -41,6 +47,7 @@ public enum ElevationExitCode
     RebootRequired = 7,
     PartiallyInstalled = 8,
     NothingToInstall = 9,
+    NoPreviousDriver = 10,
 
     // Not returned by the helper: computed in the app.
     UserCancelled = 100,

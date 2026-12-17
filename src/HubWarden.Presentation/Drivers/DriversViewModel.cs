@@ -37,6 +37,7 @@ public sealed class DriversViewModel : ObservableObject
     private string _updateError = string.Empty;
     private bool _isCheckingUpdates;
     private readonly Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? _install;
+    private readonly Func<string, CancellationToken, Task<ElevationResult>>? _rollback;
     private bool _isInstalling;
     private string _installMessage = string.Empty;
     private InstallResultKind _installResult;
@@ -56,7 +57,8 @@ public sealed class DriversViewModel : ObservableObject
             DriversModule.SearchUpdatesAsync,
             DriversModule.DescribeUpdateError,
             clock,
-            (ids, ct) => elevation.RunAsync(ElevatedCommand.InstallDriverUpdates, DriverUpdateArguments.Pack(ids), ct))
+            (ids, ct) => elevation.RunAsync(ElevatedCommand.InstallDriverUpdates, DriverUpdateArguments.Pack(ids), ct),
+            (id, ct) => elevation.RunAsync(ElevatedCommand.RollbackDriver, DriverRollbackArguments.Pack(id), ct))
     {
         ArgumentNullException.ThrowIfNull(module);
         ArgumentNullException.ThrowIfNull(elevation);
@@ -68,9 +70,12 @@ public sealed class DriversViewModel : ObservableObject
         Func<CancellationToken, Task<IReadOnlyList<DriverOffer>>> searchUpdates,
         Func<Exception, string> describeUpdateError,
         TimeProvider clock,
-        Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? install = null)
+        Func<IReadOnlyList<string>, CancellationToken, Task<ElevationResult>>? install = null,
+        Func<string, CancellationToken, Task<ElevationResult>>? rollback = null)
     {
         _install = install;
+        _rollback = rollback;
+        RollbackSelectedCommand = new AsyncRelayCommand(RollbackSelectedAsync, () => IsIdle && CanRollBack(SelectedRow));
         InstallCommand = new AsyncRelayCommand(() => InstallAsync(_all.Where(r => r.IsChecked).ToList()), () => IsIdle && CheckedCount > 0);
         InstallSelectedCommand = new AsyncRelayCommand(
             () => InstallAsync(SelectedRow is { HasOffer: true } row ? [row] : []),
@@ -107,6 +112,15 @@ public sealed class DriversViewModel : ObservableObject
 
     /// <summary>Installs the update of the line shown in the detail panel.</summary>
     public IAsyncRelayCommand InstallSelectedCommand { get; }
+
+    /// <summary>
+    /// P-05: puts back the previous driver Windows kept for the selected device (one UAC prompt, restore point first).
+    /// Offered for drivers that did not come with Windows.
+    /// </summary>
+    public IAsyncRelayCommand RollbackSelectedCommand { get; }
+
+    /// <summary>Asked before a rollback, with the device name; set by the view. No answer = nothing changed.</summary>
+    public Func<string, Task<bool>>? ConfirmRollbackAsync { get; set; }
 
     /// <summary>Asked before installing, with the number of updates; set by the view. No answer = nothing installed.</summary>
     public Func<int, Task<bool>>? ConfirmInstallAsync { get; set; }
@@ -163,6 +177,7 @@ public sealed class DriversViewModel : ObservableObject
                 CheckUpdatesCommand.NotifyCanExecuteChanged();
                 InstallCommand.NotifyCanExecuteChanged();
                 InstallSelectedCommand.NotifyCanExecuteChanged();
+                RollbackSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -265,7 +280,9 @@ public sealed class DriversViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(HasNoSelection));
+                OnPropertyChanged(nameof(CanRollBackSelected));
                 InstallSelectedCommand.NotifyCanExecuteChanged();
+                RollbackSelectedCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -273,6 +290,12 @@ public sealed class DriversViewModel : ObservableObject
     public bool HasSelection => SelectedRow is not null;
 
     public bool HasNoSelection => SelectedRow is null;
+
+    /// <summary>Shows the "Roll back driver" button in the detail panel.</summary>
+    public bool CanRollBackSelected => _rollback is not null && CanRollBack(SelectedRow);
+
+    private static bool CanRollBack(DriverRowViewModel? row) =>
+        row is not null && !row.Driver.IsInbox && DriverRollbackArguments.IsValid(row.Driver.InstanceId);
 
     // Counters: "your" drivers exclude the ones shipped inside Windows.
     public int DriverCount => Mine.Count();
@@ -451,6 +474,48 @@ public sealed class DriversViewModel : ObservableObject
         AppLog.Current.Info("drivers", string.Create(CultureInfo.InvariantCulture, $"install updates={ids.Count} result={result.Code}"));
 
         // Re-read locally: installed drivers now show their new version and lose their offer.
+        await RefreshAsync(checkUpdates: false, CancellationToken.None).ConfigureAwait(true);
+    }
+
+    private async Task RollbackSelectedAsync()
+    {
+        if (_rollback is null || SelectedRow is not { } row || !CanRollBack(row))
+        {
+            return;
+        }
+
+        if (ConfirmRollbackAsync is null || !await ConfirmRollbackAsync(row.Driver.DeviceName).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        IsInstalling = true;
+        InstallResult = InstallResultKind.None;
+        Summary = "Creating a restore point, then putting back the previous driver...";
+        ElevationResult result;
+        try
+        {
+            result = await _rollback(row.Driver.InstanceId, CancellationToken.None).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsInstalling = false;
+            IsBusy = false;
+        }
+
+        var (kind, text) = result.Code switch
+        {
+            ElevationExitCode.Success => (InstallResultKind.Success, $"The previous driver of {row.Driver.DeviceName} is back."),
+            ElevationExitCode.RebootRequired => (InstallResultKind.Warning, $"The previous driver of {row.Driver.DeviceName} is back. Restart the PC to finish."),
+            ElevationExitCode.NoPreviousDriver or ElevationExitCode.UserCancelled => (InstallResultKind.Warning, ElevationMessages.Describe(result.Code)),
+            ElevationExitCode.RestoreDisabled => (InstallResultKind.Error, ElevationMessages.Describe(result.Code) + " Nothing was changed."),
+            _ => (InstallResultKind.Error, ElevationMessages.Describe(result.Code)),
+        };
+        ShowResult(kind, text);
+        AppLog.Current.Info("drivers", string.Create(CultureInfo.InvariantCulture, $"rollback result={result.Code}"));
+
+        // Re-read locally: the line now shows the version that is back.
         await RefreshAsync(checkUpdates: false, CancellationToken.None).ConfigureAwait(true);
     }
 

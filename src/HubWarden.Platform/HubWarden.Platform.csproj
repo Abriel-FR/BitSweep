@@ -7,6 +7,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <!-- WMI, read-only: root\SecurityCenter2 lists the antivirus products and whether each is on. -->
+    <PackageReference Include="System.Management" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />
   </ItemGroup>
 </Project>

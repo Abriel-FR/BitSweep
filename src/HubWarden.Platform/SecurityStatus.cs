@@ -21,7 +21,7 @@ internal static partial class SecurityStatus
 
     public static IReadOnlyList<SecurityCheck> Read() =>
     [
-        WithDefenderFallback(FromCenter("antivirus", "Antivirus", Antivirus, "On", "Off or out of date", "Snoozed")),
+        FromProductList() ?? WithDefenderFallback(FromCenter("antivirus", "Antivirus", Antivirus, "On", "Off or out of date", "Snoozed")),
         FromCenter("firewall", "Firewall", Firewall, "On", "Off", "Snoozed"),
         FromCenter("updates", "Automatic updates", AutoUpdate, "On", "Turned off", "Paused"),
         SecureBoot(),
@@ -49,6 +49,34 @@ internal static partial class SecurityStatus
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
         {
             return new SecurityCheck(id, name, SecurityState.Unknown, "Not reported by Windows");
+        }
+    }
+
+    // Security Center's own product list (what the Windows Security app shows): one entry per antivirus with
+    // its real-time state, readable without admin rights. Null when Windows does not answer.
+    private static SecurityCheck? FromProductList()
+    {
+        try
+        {
+            using var searcher = new System.Management.ManagementObjectSearcher(
+                @"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct");
+            var products = new List<(string Name, int State)>();
+            foreach (var item in searcher.Get())
+            {
+                using (item)
+                {
+                    if (item["displayName"] is string name && item["productState"] is uint state)
+                    {
+                        products.Add((name, (int)state));
+                    }
+                }
+            }
+
+            return AntivirusProducts.Read(products);
+        }
+        catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException or PlatformNotSupportedException)
+        {
+            return null;
         }
     }
 

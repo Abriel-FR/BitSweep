@@ -14,7 +14,10 @@ public sealed class HomeViewModelTests : IDisposable
 
     private sealed class FakeSystem : ISystemInfo
     {
-        public MachineInfo ReadMachine() => new("DESKTOP-1", "Windows 11 Pro 24H2", "Ryzen 7", "RTX 4070", 34359738368, [new DiskSpace(@"C:\", 500_000_000_000, 200_000_000_000)]);
+        public MachineInfo ReadMachine() => new("DESKTOP-1", "Windows 11 Pro 24H2", "Ryzen 7", "RTX 4070", 34359738368, [new DiskSpace(@"C:\", 500_000_000_000, 200_000_000_000)],
+            Threads: 16, CpuMhz: 4200, GraphicsMemoryBytes: 12_884_901_888, GraphicsDriver: "32.0.15.6094");
+
+        public LiveLoad ReadLoad() => new(18.4, 7);
 
         public IReadOnlyList<SecurityCheck> ReadSecurity() =>
         [
@@ -47,6 +50,12 @@ public sealed class HomeViewModelTests : IDisposable
 
         Assert.Equal("DESKTOP-1 · Windows 11 Pro 24H2 · Last check just now", vm.Subtitle);
         Assert.Equal("32 GB", vm.Memory);
+        Assert.Equal("4.2 GHz · 16 threads", vm.ProcessorDetail);
+        Assert.Equal("12 GB VRAM", vm.GraphicsDetail);
+        vm.ApplyLoad(vm.ReadLoad());
+        Assert.Equal("Load 18 % · 4.2 GHz", vm.ProcessorDetail);
+        Assert.Equal("Load 7 % · 12 GB VRAM", vm.GraphicsDetail);
+        Assert.Equal(7, vm.GpuPercent);
         Assert.Equal("43", vm.DriverCount);
         Assert.Equal("12", vm.RegistrySafe);
         Assert.Equal("Actively exploited flaw", vm.VulnerabilityState);

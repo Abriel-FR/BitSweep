@@ -145,6 +145,7 @@
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0" Text="Processor" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
                 <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Processor, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.ProcessorFull, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                <ProgressBar Grid.Row="3" Value="{x:Bind ViewModel.CpuPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwBrandBrush}" Background="{ThemeResource HwCardStrokeBrush}" />
                 <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.ProcessorDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
               </Grid>
             </Border>
@@ -173,7 +174,8 @@
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0" Text="Graphics" FontSize="12" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Graphics, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.GraphicsFull, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Graphics, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.GraphicsTooltip, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                <ProgressBar Grid.Row="3" Value="{x:Bind ViewModel.GpuPercent, Mode=OneWay}" Maximum="100" MinHeight="5" CornerRadius="3" Foreground="{ThemeResource HwBrandBrush}" Background="{ThemeResource HwCardStrokeBrush}" />
                 <TextBlock Grid.Row="4" Text="{x:Bind ViewModel.GraphicsDetail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />
               </Grid>
             </Border>

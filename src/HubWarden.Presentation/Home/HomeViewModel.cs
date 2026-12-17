@@ -22,6 +22,7 @@ public sealed record HomeChecks(
 public sealed class HomeViewModel : ObservableObject
 {
     private readonly ISystemInfo _system;
+    private LiveLoad _load = LiveLoad.Unknown;
     private readonly HomeChecks _checks;
     private readonly string _cachePath;
     private readonly TimeProvider _clock;
@@ -118,13 +119,77 @@ public sealed class HomeViewModel : ObservableObject
 
     public string ProcessorFull => _machine?.Processor ?? string.Empty;
 
-    public string ProcessorDetail => _machine is { Threads: > 0 } m ? $"{m.Threads} threads" : string.Empty;
+    public string ProcessorDetail
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (_load.CpuPercent is { } cpu)
+            {
+                parts.Add($"Load {cpu:0} %");
+            }
+
+            if (_machine is { CpuMhz: > 0 } m)
+            {
+                parts.Add($"{m.CpuMhz / 1000.0:0.0} GHz");
+            }
+
+            if (_machine is { Threads: > 0 } t && parts.Count < 2)
+            {
+                parts.Add($"{t.Threads} threads");
+            }
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public double CpuPercent => _load.CpuPercent ?? 0;
+
+    public double GpuPercent => _load.GpuPercent ?? 0;
+
+    public string GraphicsMemory => _machine is { GraphicsMemoryBytes: > 0 } m ? $"{Math.Round(m.GraphicsMemoryBytes / 1073741824.0):0} GB" : string.Empty;
+
+    /// <summary>Called every few seconds while the home page is visible (never in the background).</summary>
+    public LiveLoad ReadLoad() => _system.ReadLoad();
+
+    public void ApplyLoad(LiveLoad load)
+    {
+        _load = load ?? LiveLoad.Unknown;
+        OnPropertyChanged(nameof(CpuPercent));
+        OnPropertyChanged(nameof(ProcessorDetail));
+        OnPropertyChanged(nameof(GpuPercent));
+        OnPropertyChanged(nameof(GraphicsDetail));
+    }
 
     public string Graphics => _machine is null ? "…" : ShortGraphics(_machine.Graphics);
 
     public string GraphicsFull => _machine?.Graphics ?? string.Empty;
 
-    public string GraphicsDetail => _machine?.GraphicsDriver is { Length: > 0 } driver ? $"Driver {driver}" : string.Empty;
+    public string GraphicsDetail
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (_load.GpuPercent is { } gpu)
+            {
+                parts.Add($"Load {gpu:0} %");
+            }
+
+            if (GraphicsMemory.Length > 0)
+            {
+                parts.Add($"{GraphicsMemory} VRAM");
+            }
+
+            if (parts.Count == 0 && _machine?.GraphicsDriver is { Length: > 0 } driver)
+            {
+                parts.Add($"Driver {driver}");
+            }
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public string GraphicsTooltip => _machine?.GraphicsDriver is { Length: > 0 } driver ? $"{GraphicsFull} · driver {driver}" : GraphicsFull;
 
     public string Memory => _machine is null ? "…" : $"{Math.Round(_machine.MemoryBytes / 1073741824.0):0} GB";
 

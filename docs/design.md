@@ -66,8 +66,10 @@ Sections, not cards (like GitHub or Office settings). Reference: "Paramètres v2
 - XAML: `Controls/SettingsSectionHeader` and `Controls/SettingRow` (set `IsFirst` on the row right under the rule).
 
 ## Help page
-Article list card (300 px) on the left, article card on the right with the GitHub / Release notes / Report a problem
-links at the bottom. Articles are built in (`Presentation/Help/HelpArticles.cs`): Help works offline. Help sits above Settings in the pane.
+User guide + FAQ (client feedback 17/12). Menu card (300 px) with a search box and two groups ("User guide", "Questions"),
+group name in Azur above its first topic. Guides: sections with a small Azur diamond, numbered steps or bullets.
+FAQ: one `Expander` per question. Links at the bottom: GitHub project, Release notes, Report a problem.
+Text in `Presentation/Help/HelpContent.cs`, using the button labels of each view: update it when a label changes.
 
 ## Logo
 "H-Gate" mark: an open faceted hexagon whose two inner bars form an H, with a diamond eye in the middle.

@@ -4,10 +4,9 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:help="using:HubWarden.Presentation.Help"
-    xmlns:local="using:HubWarden.App.Views"
     Background="Transparent">
 
-  <!-- Help board of the design canvas: article list on the left, article card on the right.
+  <!-- Help as a user guide (one guide per screen) plus a FAQ, with a search box.
        Everything is built into the app: the page loads nothing from the network. -->
   <Grid Padding="28,24" RowSpacing="16" ColumnSpacing="16">
     <Grid.RowDefinitions>
@@ -21,17 +20,39 @@
 
     <TextBlock Grid.ColumnSpan="2" Text="Help" Style="{StaticResource TitleTextBlockStyle}" />
 
+    <!-- Menu: search, then the guides and the FAQ; a group name sits above the first topic of each group. -->
     <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="8" VerticalAlignment="Top">
-      <ListView
-          ItemsSource="{x:Bind help:HelpViewModel.Articles}"
-          SelectedItem="{x:Bind ViewModel.Selected, Mode=TwoWay}"
-          SelectionMode="Single">
-        <ListView.ItemTemplate>
-          <DataTemplate x:DataType="help:HelpArticle">
-            <TextBlock Text="{x:Bind Title}" Padding="0,6" TextWrapping="Wrap" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-          </DataTemplate>
-        </ListView.ItemTemplate>
-      </ListView>
+      <StackPanel Spacing="8">
+        <AutoSuggestBox
+            Margin="4,4,4,0"
+            PlaceholderText="Search the help"
+            QueryIcon="Find"
+            Text="{x:Bind ViewModel.Search, Mode=TwoWay}" />
+        <TextBlock
+            Margin="12,4"
+            Text="Nothing found. Try another word."
+            Foreground="{ThemeResource HwTextSecondaryBrush}"
+            Visibility="{x:Bind ViewModel.HasNoResult, Mode=OneWay}" />
+        <ListView
+            ItemsSource="{x:Bind ViewModel.Visible, Mode=OneWay}"
+            SelectedItem="{x:Bind ViewModel.Selected, Mode=TwoWay}"
+            SelectionMode="Single">
+          <ListView.ItemTemplate>
+            <DataTemplate x:DataType="help:HelpTopic">
+              <StackPanel Padding="0,4">
+                <TextBlock
+                    Text="{x:Bind Group}"
+                    Margin="0,6,0,6"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource HwBrandBrush}"
+                    Visibility="{x:Bind StartsGroup}" />
+                <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListView.ItemTemplate>
+        </ListView>
+      </StackPanel>
     </Border>
 
     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="0">
@@ -41,34 +62,65 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ScrollViewer>
-          <StackPanel Padding="20,18" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Text="Help · built into the app, works offline" FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}" />
-            <TextBlock Text="{x:Bind ViewModel.Selected.Title, Mode=OneWay}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Selected.Paragraphs, Mode=OneWay}">
+          <StackPanel Padding="24,20" Spacing="14" MaxWidth="780" HorizontalAlignment="Left">
+            <TextBlock FontSize="13" Foreground="{ThemeResource HwTextSecondaryBrush}">
+              <Run Text="{x:Bind ViewModel.Selected.Group, Mode=OneWay}" /><Run Text=" · built into the app, works offline" />
+            </TextBlock>
+            <TextBlock Text="{x:Bind ViewModel.Selected.Title, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+            <TextBlock Text="{x:Bind ViewModel.Selected.Intro, Mode=OneWay}" TextWrapping="Wrap" FontSize="15" Foreground="{ThemeResource HwTextSecondaryBrush}" />
+
+            <!-- Guide: sections with bullets or numbered steps. -->
+            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Selected.Sections, Mode=OneWay}">
               <ItemsRepeater.Layout>
-                <StackLayout Spacing="12" />
+                <StackLayout Spacing="20" />
               </ItemsRepeater.Layout>
               <ItemsRepeater.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Text="{x:Bind}" TextWrapping="Wrap" LineHeight="22" IsTextSelectionEnabled="True" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                <DataTemplate x:DataType="help:HelpSection">
+                  <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                      <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2" Fill="{ThemeResource HwBrandBrush}" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                        <Rectangle.RenderTransform>
+                          <RotateTransform Angle="45" />
+                        </Rectangle.RenderTransform>
+                      </Rectangle>
+                      <TextBlock Text="{x:Bind Heading}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" LineHeight="22" Foreground="{ThemeResource HwTextPrimaryBrush}" Visibility="{x:Bind HasText}" />
+                    <ItemsRepeater ItemsSource="{x:Bind Points}" Visibility="{x:Bind HasPoints}">
+                      <ItemsRepeater.Layout>
+                        <StackLayout Spacing="6" />
+                      </ItemsRepeater.Layout>
+                      <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="help:HelpPoint">
+                          <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="22" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind Marker}" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{ThemeResource HwBrandBrush}" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Text}" TextWrapping="Wrap" LineHeight="22" IsTextSelectionEnabled="True" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
-            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Selected.Callouts, Mode=OneWay}" Visibility="{x:Bind ViewModel.Selected.HasCallouts, Mode=OneWay}">
+
+            <!-- FAQ: one expander per question. -->
+            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Selected.Questions, Mode=OneWay}">
               <ItemsRepeater.Layout>
-                <UniformGridLayout MinItemWidth="240" MinColumnSpacing="12" MinRowSpacing="12" ItemsStretch="Fill" />
+                <StackLayout Spacing="8" />
               </ItemsRepeater.Layout>
               <ItemsRepeater.ItemTemplate>
-                <DataTemplate x:DataType="help:HelpCallout">
-                  <Border Background="{ThemeResource HwCardInsetBrush}" CornerRadius="10" Padding="14">
-                    <StackPanel Spacing="4">
-                      <Grid>
-                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" Foreground="{ThemeResource HwStatusGoodBrush}" Visibility="{x:Bind IsGood}" />
-                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" Foreground="{ThemeResource HwStatusCriticalTextBrush}" Visibility="{x:Bind local:HelpPage.Not(IsGood)}" />
-                      </Grid>
-                      <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Foreground="{ThemeResource HwTextPrimaryBrush}" />
-                    </StackPanel>
-                  </Border>
+                <DataTemplate x:DataType="help:HelpQuestion">
+                  <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                    <Expander.Header>
+                      <TextBlock Text="{x:Bind Question}" FontWeight="SemiBold" TextWrapping="Wrap" Padding="0,8" />
+                    </Expander.Header>
+                    <TextBlock Text="{x:Bind Answer}" TextWrapping="Wrap" LineHeight="22" IsTextSelectionEnabled="True" Foreground="{ThemeResource HwTextPrimaryBrush}" />
+                  </Expander>
                 </DataTemplate>
               </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

@@ -26,9 +26,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private readonly VulnerabilitiesViewModel _vulnerabilities;
     private readonly RegistryViewModel _registry;
     private readonly HomeViewModel _home;
+    private readonly SettingsViewModel _settings;
+    private bool _updateWatchStarted;
 
-    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry, HomeViewModel home)
+    public MainWindow(ShellViewModel shell, DiskViewModel disk, DriversViewModel drivers, VulnerabilitiesViewModel vulnerabilities, RegistryViewModel registry, HomeViewModel home, SettingsViewModel settings)
     {
+        _settings = settings;
         _home = home;
         _home.Navigate = SelectTab;
         _home.PropertyChanged += (_, e) =>
@@ -103,6 +106,21 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         {
             settings.Content = "Settings";
         }
+
+        // S-07: a dot on Settings when "Check now" finds a new HubWarden version (no automatic check: client rule).
+        if (_updateWatchStarted)
+        {
+            return;
+        }
+
+        _updateWatchStarted = true;
+        _settings.UpdateFound += (_, _) =>
+        {
+            if (Nav.SettingsItem is NavigationViewItem item)
+            {
+                item.InfoBadge = new InfoBadge();
+            }
+        };
     }
 
     private double _zoom = 1;

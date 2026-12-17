@@ -9,7 +9,22 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         ViewModel = App.Services.GetRequiredService<SettingsViewModel>();
+        ViewModel.LaunchInstaller = LaunchInstaller;
         InitializeComponent();
+    }
+
+    // Starts the verified installer; Windows shows its own UAC prompt (Inno Setup).
+    private static bool LaunchInstaller(string path)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            return process is not null;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
     }
 
     public SettingsViewModel ViewModel { get; }

@@ -10,6 +10,7 @@ using HubWarden.Modules.Drivers;
 using HubWarden.Modules.Registry;
 using HubWarden.Platform;
 using HubWarden.Presentation;
+using HubWarden.Presentation.Updates;
 using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Disk;
 using HubWarden.Presentation.Drivers;
@@ -64,6 +65,7 @@ public partial class App : Application
         services.AddSingleton<ISystemInfo, SystemInfo>();
 
         services.AddSingleton<ShellViewModel>();
+        services.AddSingleton(_ => new AppUpdateService(AppUpdateService.CreateHttpClient(), AppUpdateService.DefaultFolder));
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<DiskViewModel>();
         services.AddSingleton<DriversViewModel>();

@@ -77,7 +77,8 @@ public sealed class AppUpdateTests
         try
         {
             var good = AppUpdate.PickNewest(List(Release("v1.1.0")), new Version(1, 0, 0))!;
-            var service = new AppUpdateService(new HttpClient(new Stub(Installer)), dir);
+            using var http = new HttpClient(new Stub(Installer));
+            var service = new AppUpdateService(http, dir);
 
             var path = await service.DownloadAsync(good, null, TestContext.Current.CancellationToken);
             Assert.True(await AppUpdateService.IsIntactAsync(path, good.InstallerSha256, TestContext.Current.CancellationToken));
@@ -95,9 +96,26 @@ public sealed class AppUpdateTests
         }
     }
 
+    // Serves the same body to every request; the responses it hands out are disposed with it.
     private sealed class Stub(byte[] body) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) });
+        private readonly List<HttpResponseMessage> _responses = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
+            _responses.Add(response);
+            return Task.FromResult(response);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _responses.ForEach(r => r.Dispose());
+            }
+
+            base.Dispose(disposing);
+        }
     }
 }

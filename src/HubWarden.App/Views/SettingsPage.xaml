@@ -38,6 +38,38 @@
           Severity="{x:Bind views:SettingsPage.ToSeverity(ViewModel.MessageKind), Mode=OneWay}"
           IsOpen="{x:Bind views:SettingsPage.HasMessage(ViewModel.MessageKind), Mode=OneWay}" />
 
+      <TextBlock Text="Updates" Style="{StaticResource BodyStrongTextBlockStyle}" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel Spacing="12">
+          <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+              <TextBlock Text="New HubWarden version" />
+              <TextBlock
+                  TextWrapping="Wrap"
+                  Style="{StaticResource CaptionTextBlockStyle}"
+                  Foreground="{ThemeResource HwTextSecondaryBrush}"
+                  Text="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}" />
+            </StackPanel>
+            <Button Grid.Column="1" VerticalAlignment="Center" Content="Check now" Command="{x:Bind ViewModel.CheckUpdateCommand}" />
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasUpdate, Mode=OneWay}">
+            <Button Style="{StaticResource AccentButtonStyle}" Content="Download and verify" Command="{x:Bind ViewModel.DownloadUpdateCommand}" />
+            <Button Content="Install" Command="{x:Bind ViewModel.RunInstallerCommand}" Visibility="{x:Bind ViewModel.IsInstallerReady, Mode=OneWay}" />
+            <HyperlinkButton Content="What's new" NavigateUri="{x:Bind ViewModel.ReleasePage, Mode=OneWay}" />
+          </StackPanel>
+          <ProgressBar Value="{x:Bind ViewModel.DownloadProgress, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay}" />
+          <TextBlock
+              TextWrapping="Wrap"
+              Style="{StaticResource CaptionTextBlockStyle}"
+              Foreground="{ThemeResource HwTextSecondaryBrush}"
+              Text="Only the public release list of github.com/Abriel-FR/HubWarden is read. Nothing about your PC is sent. The installer is checked against the SHA-256 published on GitHub before it can run, and again just before it starts." />
+        </StackPanel>
+      </Border>
+
       <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" />
       <Border Style="{StaticResource CardStyle}">
         <StackPanel Spacing="4">

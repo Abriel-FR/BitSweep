@@ -62,7 +62,12 @@ Sections, not cards (like GitHub or Office settings). Reference: "Paramètres v2
 - Section header: small Azur diamond (10 px, echoes the logo eye) + title 20 px semibold, one grey line of explanation,
   then a 2 px separator: Azur for the first 72 px, `HwCardStroke` for the rest.
 - Rows: title + grey description on the left, control on the right (toggle, segmented choice, button), 1 px hairline between rows.
-- Destructive buttons (reset) use the critical text colour with a faint critical border. No cards inside a section.
+- Destructive buttons (reset) use the critical text colour with a faint critical border, and ask for confirmation. No cards inside a section.
+- XAML: `Controls/SettingsSectionHeader` and `Controls/SettingRow` (set `IsFirst` on the row right under the rule).
+
+## Help page
+Article list card (300 px) on the left, article card on the right with the GitHub / Release notes / Report a problem
+links at the bottom. Articles are built in (`Presentation/Help/HelpArticles.cs`): Help works offline. Help sits above Settings in the pane.
 
 ## Logo
 "H-Gate" mark: an open faceted hexagon whose two inner bars form an H, with a diamond eye in the middle.

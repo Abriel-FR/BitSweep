@@ -85,7 +85,11 @@ public sealed partial class HomePage : Page
 
     // Wide = mockup layout, Medium = score and machine stacked, Narrow = cards 2 x 2 (widths in page pixels).
     private void OnRootSizeChanged(object sender, SizeChangedEventArgs e) =>
-        VisualStateManager.GoToState(this, e.NewSize.Width >= 1180 ? "Wide" : e.NewSize.Width >= 840 ? "Medium" : "Narrow", false);
+        VisualStateManager.GoToState(this, StateFor(e.NewSize.Width), false);
+
+    /// <summary>Layout by page width in view pixels (so zooming out to 50 % doubles it).</summary>
+    internal static string StateFor(double width) =>
+        width >= 1900 ? "UltraWide" : width >= 1180 ? "Wide" : width >= 840 ? "Medium" : "Narrow";
 
     public static Visibility Not(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 }

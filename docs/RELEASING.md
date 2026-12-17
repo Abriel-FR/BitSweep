@@ -50,6 +50,15 @@ After each release is published, submit the installer to Microsoft so that Smart
 
 Only the file and the comment are sent: no user data (it is our own installer).
 
+## VirusTotal (every release)
+
+The release notes link to the VirusTotal report of the installer's SHA-256. The report exists only once the file has
+been scanned, so right after publishing:
+
+1. Upload `HubWarden-Setup-x.y.z-x64.exe` at https://www.virustotal.com (the file is already public on GitHub).
+2. Check the result (expected 0 detections). If a major vendor flags it, send that vendor a false-positive report.
+3. A day later, click **Reanalyze** if some engines timed out (large file).
+
 ## WinGet
 
 After the release is published, see [winget.md](winget.md).

@@ -61,6 +61,7 @@ public sealed class HomeViewModelTests : IDisposable
         Assert.Equal("Actively exploited flaw", vm.VulnerabilityState);
         Assert.Equal("Critical", vm.VulnerabilityKind);
         Assert.Equal("Users", Assert.Single(vm.TopFolders).Name);
+        Assert.Equal("C:", Assert.Single(vm.TopFolders).Drive);
         Assert.Equal("Critical", Assert.Single(vm.LatestFlaws).Kind);
         // Exploited flaw 15 + other vulnerable program 5 + 12 registry leftovers 2.
         Assert.Equal("78", vm.ScoreText);
@@ -142,5 +143,20 @@ public sealed class HomeViewModelTests : IDisposable
         vm.OpenTabCommand.Execute("registry");
 
         Assert.Equal("registry", opened);
+    }
+}
+
+public sealed class FolderRowTests
+{
+    [Theory]
+    [InlineData(@"C:\Users", "C:")]
+    [InlineData(@"d:\Games\Steam", "D:")]
+    [InlineData(@"\\server\share", "")]
+    [InlineData("", "")]
+    public void Drive_IsTheLetterOfThePath(string path, string drive)
+    {
+        var row = new HubWarden.Presentation.Home.FolderRow(path, "1 GB", 100);
+        Assert.Equal(drive, row.Drive);
+        Assert.Equal(drive.Length > 0, row.HasDrive);
     }
 }

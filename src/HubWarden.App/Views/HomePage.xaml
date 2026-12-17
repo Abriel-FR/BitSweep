@@ -402,9 +402,15 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="home:FolderRow">
                   <StackPanel Spacing="4" Padding="0,6">
-                    <Grid>
-                      <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
-                      <TextBlock Text="{x:Bind Size}" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                    <Grid ColumnSpacing="8">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <controls:StatusPill Text="{x:Bind Drive}" Kind="Neutral" Visibility="{x:Bind HasDrive}" ToolTipService.ToolTip="Drive" />
+                      <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
+                      <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{x:Bind Size}" FontWeight="SemiBold" />
                     </Grid>
                     <ProgressBar Value="{x:Bind Percent}" Maximum="100" />
                   </StackPanel>

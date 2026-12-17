@@ -552,6 +552,13 @@ public sealed record FolderRow(string Path, string Size, double Percent)
     public string Name => Path.TrimEnd('\\', '/') is var trimmed && trimmed.LastIndexOfAny(['\\', '/']) is var i and >= 0 && i < trimmed.Length - 1
         ? trimmed[(i + 1)..]
         : Path;
+
+    /// <summary>Drive letter of the folder ("C:"), shown next to its name; empty when the path has none.</summary>
+    public string Drive => Path.Length >= 2 && Path[1] == ':' && char.IsAsciiLetter(Path[0])
+        ? char.ToUpperInvariant(Path[0]) + ":"
+        : string.Empty;
+
+    public bool HasDrive => Drive.Length > 0;
 }
 
 public sealed record FlawRow(FlawItem Flaw)

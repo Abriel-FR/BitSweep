@@ -61,36 +61,63 @@ public sealed class WindowsRegistryView : IRegistryView
         try
         {
             using var hive = OpenHive(target.Root);
-            using var key = hive.OpenSubKey(target.KeyPath, RegistryKeyPermissionCheck.Default, RegistryRights.ReadPermissions);
-            if (key is null)
-            {
-                return true; // already gone: the analysis will not list it anyway
-            }
+            var budget = 200;
 
-            var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
-            var allowed = false;
-            foreach (RegistryAccessRule rule in key.GetAccessControl(AccessControlSections.Access).GetAccessRules(true, true, typeof(SecurityIdentifier)))
-            {
-                if (!admins.Equals(rule.IdentityReference) || (rule.RegistryRights & needed) == 0
-                    || rule.PropagationFlags.HasFlag(PropagationFlags.InheritOnly))
-                {
-                    continue;
-                }
-
-                if (rule.AccessControlType == AccessControlType.Deny)
-                {
-                    return false;
-                }
-
-                allowed = true;
-            }
-
-            return allowed;
+            // A whole key goes with its subkeys: each of them must be deletable too.
+            return Allows(hive, target.KeyPath, needed, recurse: target.Action == RegistryAction.DeleteKey, ref budget);
         }
         catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
         {
             return true; // permissions unreadable: keep the entry rather than guess
         }
+    }
+
+    private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
+
+    private static bool Allows(RegistryKey hive, string path, RegistryRights needed, bool recurse, ref int budget)
+    {
+        using var key = hive.OpenSubKey(path, RegistryKeyPermissionCheck.Default, RegistryRights.ReadPermissions | RegistryRights.EnumerateSubKeys);
+        if (key is null)
+        {
+            return true; // already gone: the analysis will not list it anyway
+        }
+
+        var allowed = false;
+        foreach (RegistryAccessRule rule in key.GetAccessControl(AccessControlSections.Access).GetAccessRules(true, true, typeof(SecurityIdentifier)))
+        {
+            if (!Administrators.Equals(rule.IdentityReference) || (rule.RegistryRights & needed) == 0
+                || rule.PropagationFlags.HasFlag(PropagationFlags.InheritOnly))
+            {
+                continue;
+            }
+
+            if (rule.AccessControlType == AccessControlType.Deny)
+            {
+                return false;
+            }
+
+            allowed = true;
+        }
+
+        if (!allowed || !recurse)
+        {
+            return allowed;
+        }
+
+        foreach (var name in key.GetSubKeyNames())
+        {
+            if (--budget < 0)
+            {
+                return true; // very large tree: the helper will tell if it fails
+            }
+
+            if (!Allows(hive, path + "\\" + name, needed, recurse: true, ref budget))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     internal static RegistryKey OpenHive(RegistryRoot root) => RegistryKey.OpenBaseKey(

@@ -30,9 +30,22 @@ public sealed class RegistryModule(TimeProvider clock) : IFeatureModule
 
                 var files = new FileProbe();
                 var scanner = new RegistryScanner(new WindowsRegistryView(), files, new PathResolver(WindowsEnvironment.Read(), files));
-                return scanner.Scan(progress, cancellationToken);
+                return HideUnremovable(scanner.Scan(progress, cancellationToken), RegistryBackups.ReadUnremovable());
             },
             cancellationToken);
+
+    /// <summary>
+    /// Client rule: entries the helper already failed to remove are not shown again. Unusual startup hooks stay
+    /// visible: they are a security warning, not clean-up.
+    /// </summary>
+    public static IReadOnlyList<RegistryIssue> HideUnremovable(IReadOnlyList<RegistryIssue> issues, IReadOnlySet<string> unremovable)
+    {
+        ArgumentNullException.ThrowIfNull(issues);
+        ArgumentNullException.ThrowIfNull(unremovable);
+        return unremovable.Count == 0
+            ? issues
+            : issues.Where(i => i.Category == RegistryCategory.Persistence || !unremovable.Contains(i.FixId)).ToList();
+    }
 
     public async Task<ScanResult> ScanAsync(IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {

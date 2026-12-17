@@ -17,7 +17,7 @@ public static partial class RegistryFixArguments
     {
         ArgumentNullException.ThrowIfNull(fixIds);
         var ids = fixIds.Distinct(StringComparer.Ordinal).ToList();
-        if (ids.Count is 0 or > MaxFixes || !ids.All(IsValid))
+        if (ids.Count is 0 or > MaxFixes || !ids.All(IsFixId))
         {
             throw new ArgumentException($"Between 1 and {MaxFixes} valid fix ids are expected.", nameof(fixIds));
         }
@@ -30,7 +30,7 @@ public static partial class RegistryFixArguments
         ArgumentNullException.ThrowIfNull(arguments);
         fixIds = [];
         var ids = arguments.SelectMany(a => a.Split(',')).ToList();
-        if (ids.Count is 0 or > MaxFixes || !ids.All(IsValid))
+        if (ids.Count is 0 or > MaxFixes || !ids.All(IsFixId))
         {
             return false;
         }
@@ -39,7 +39,7 @@ public static partial class RegistryFixArguments
         return true;
     }
 
-    private static bool IsValid(string id) => FixIdPattern().IsMatch(id);
+    public static bool IsFixId(string id) => FixIdPattern().IsMatch(id);
 
     [GeneratedRegex("^[0-9a-f]{12}$")]
     private static partial Regex FixIdPattern();

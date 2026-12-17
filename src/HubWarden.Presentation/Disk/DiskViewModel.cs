@@ -60,6 +60,8 @@ public sealed class DiskViewModel : ObservableObject
         RefreshDrivesCommand = new RelayCommand(RefreshDrives);
         ToggleCommand = new RelayCommand<DiskRowViewModel>(Toggle);
         SortCommand = new RelayCommand<string>(SortBy);
+        AnalyzeFolderCommand = new AsyncRelayCommand<DiskRowViewModel>(AnalyzeFolderAsync, row => row is { CanAnalyze: true } && IsIdle);
+        UpOneLevelCommand = new AsyncRelayCommand(UpOneLevelAsync, () => ParentTarget is not null && IsIdle);
         RefreshDrives();
     }
 
@@ -95,6 +97,15 @@ public sealed class DiskViewModel : ObservableObject
         get => _sortDescending;
         private set => SetProperty(ref _sortDescending, value);
     }
+
+    /// <summary>D-09: scans this folder line on its own (drill-down, no folder picker).</summary>
+    public IAsyncRelayCommand<DiskRowViewModel> AnalyzeFolderCommand { get; }
+
+    /// <summary>Goes back to the parent of the scanned folder (the whole drive at the top) and scans it.</summary>
+    public IAsyncRelayCommand UpOneLevelCommand { get; }
+
+    /// <summary>Parent of the current target, or null at the root of a drive.</summary>
+    public string? ParentTarget => ScanTarget is { } target ? Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(target)) : null;
 
     /// <summary>"Duplicates" part of the tab.</summary>
     public DuplicatesViewModel Duplicates { get; }
@@ -190,6 +201,8 @@ public sealed class DiskViewModel : ObservableObject
             if (SetProperty(ref _isScanning, value))
             {
                 OnPropertyChanged(nameof(IsIdle));
+                AnalyzeFolderCommand.NotifyCanExecuteChanged();
+                UpOneLevelCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -199,7 +212,41 @@ public sealed class DiskViewModel : ObservableObject
     private void OnScanTargetChanged()
     {
         OnPropertyChanged(nameof(ScanTarget));
+        OnPropertyChanged(nameof(ParentTarget));
         ScanCommand.NotifyCanExecuteChanged();
+        UpOneLevelCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task AnalyzeFolderAsync(DiskRowViewModel? row)
+    {
+        if (row is not { CanAnalyze: true } || IsScanning)
+        {
+            return;
+        }
+
+        Folder = row.FullPath;
+        await ScanCommand.ExecuteAsync(null).ConfigureAwait(true);
+    }
+
+    private async Task UpOneLevelAsync()
+    {
+        if (ParentTarget is not { } parent || IsScanning)
+        {
+            return;
+        }
+
+        // Back at the root of a listed drive: scan the drive itself (shows the share of used space).
+        var drive = Drives.FirstOrDefault(d => string.Equals(d.RootPath, parent, StringComparison.OrdinalIgnoreCase));
+        if (drive is not null)
+        {
+            SelectedDrive = drive;
+        }
+        else
+        {
+            Folder = parent;
+        }
+
+        await ScanCommand.ExecuteAsync(null).ConfigureAwait(true);
     }
 
     private void RefreshDrives()

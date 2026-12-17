@@ -201,4 +201,48 @@ public class DiskRecycleTests
 
         Assert.Empty(shell.Recycled);
     }
+
+    [Fact]
+    public async Task Analyze_this_folder_scans_the_line_then_up_one_level_goes_back_to_the_drive()
+    {
+        using var t = new TempTree();
+        t.File("a/b/x.bin", 100);
+        var drive = new DriveSummary(t.Root, "", "", 1000, 400, true);
+        var targets = new List<string>();
+        var vm = new DiskViewModel(() => [drive], (path, _, p, ct) =>
+        {
+            targets.Add(path);
+            return DiskScanner.ScanAsync(path, null, p, ct);
+        });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+        var folderA = vm.Rows.Single(r => r.Name == "a");
+        Assert.True(folderA.CanAnalyze);
+
+        await vm.AnalyzeFolderCommand.ExecuteAsync(folderA);
+        Assert.Equal(folderA.FullPath, vm.ScanTarget);
+        Assert.Equal(["b"], vm.Rows.Select(r => r.Name));
+
+        await vm.AnalyzeFolderCommand.ExecuteAsync(vm.Rows.Single());
+        Assert.EndsWith("b", vm.ScanTarget, StringComparison.Ordinal);
+
+        await vm.UpOneLevelCommand.ExecuteAsync(null);
+        Assert.Equal(folderA.FullPath, vm.ScanTarget);
+
+        await vm.UpOneLevelCommand.ExecuteAsync(null);
+        Assert.Null(vm.Folder);
+        Assert.Equal(drive, vm.SelectedDrive);
+        Assert.Equal(5, targets.Count);
+    }
+
+    [Fact]
+    public async Task Files_cannot_be_analyzed_alone()
+    {
+        using var t = new TempTree();
+        t.File("f.bin", 10);
+        var root = await DiskScanner.ScanAsync(t.Root, null, null, TestContext.Current.CancellationToken);
+
+        Assert.False(new DiskRowViewModel(root.Children.Single(), 0).CanAnalyze);
+        Assert.True(new DiskRowViewModel(root, 0).CanAnalyze);
+    }
 }

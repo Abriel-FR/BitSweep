@@ -346,7 +346,7 @@
           </Grid>
           <ItemsRepeater ItemsSource="{x:Bind ViewModel.SecurityChecks, Mode=OneWay}">
             <ItemsRepeater.Layout>
-              <UniformGridLayout MinItemWidth="190" MinColumnSpacing="12" MinRowSpacing="12" ItemsStretch="Fill" />
+              <UniformGridLayout MinItemWidth="210" MinColumnSpacing="12" MinRowSpacing="12" ItemsStretch="Fill" />
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
               <DataTemplate x:DataType="home:SecurityRow">
@@ -357,7 +357,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
-                      <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextWrapping="WrapWholeWords" MaxLines="2" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind Name}" />
                       <controls:StatusPill Grid.Column="1" Text="{x:Bind StateText}" Kind="{x:Bind Kind}" />
                     </Grid>
                     <TextBlock Text="{x:Bind Detail}" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource HwTextSecondaryBrush}" />

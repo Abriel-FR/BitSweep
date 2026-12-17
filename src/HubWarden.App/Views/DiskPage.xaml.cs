@@ -69,6 +69,16 @@ public sealed partial class DiskPage : Page
             UpdateHighlight();
         }
 
+        // "Analyze this folder" and "Up" change the target: keep the drive cards in step.
+        if (e.PropertyName == nameof(DiskViewModel.ScanTarget))
+        {
+            var drive = ViewModel.Folder is null ? ViewModel.SelectedDrive : null;
+            if (!ReferenceEquals(DriveBox.SelectedItem, drive))
+            {
+                DriveBox.SelectedItem = drive;
+            }
+        }
+
         if (e.PropertyName == nameof(DiskViewModel.SelectedRow) && !ReferenceEquals(RowList.SelectedItem, ViewModel.SelectedRow))
         {
             RowList.SelectedItem = ViewModel.SelectedRow;
@@ -97,6 +107,14 @@ public sealed partial class DiskPage : Page
         var reveal = new MenuFlyoutItem { Text = "Open in File Explorer", Icon = new FontIcon { Glyph = "\uE838" }, IsEnabled = !row.Node.IsVirtual };
         reveal.Click += (_, _) => ViewModel.RevealCommand.Execute(row);
         menu.Items.Add(reveal);
+
+        if (row.CanAnalyze)
+        {
+            var analyze = new MenuFlyoutItem { Text = "Analyze this folder", Icon = new FontIcon { Glyph = "\uE721" }, IsEnabled = ViewModel.IsIdle };
+            analyze.Click += (_, _) => OnAnalyzeFolder(analyze, new RoutedEventArgs());
+            analyze.Tag = row;
+            menu.Items.Add(analyze);
+        }
 
         var copy = new MenuFlyoutItem { Text = "Copy path", Icon = new FontIcon { Glyph = "\uE8C8" }, IsEnabled = !row.Node.IsVirtual };
         copy.Click += (_, _) =>
@@ -155,6 +173,14 @@ public sealed partial class DiskPage : Page
         if (DriveBox.SelectedItem is DriveSummary drive)
         {
             ViewModel.SelectedDrive = drive;
+        }
+    }
+
+    private async void OnAnalyzeFolder(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is DiskRowViewModel row)
+        {
+            await ViewModel.AnalyzeFolderCommand.ExecuteAsync(row);
         }
     }
 

@@ -21,6 +21,9 @@ public sealed class DiskRowViewModel(DiskNode node, int depth) : ObservableObjec
 
     public bool IsDirectory => Node.IsDirectory;
 
+    /// <summary>A real folder that can be scanned on its own (D-09).</summary>
+    public bool CanAnalyze => Node.IsDirectory && !Node.IsVirtual;
+
     public string IconGlyph => Node.IsVirtual ? "" : Node.IsDirectory ? "" : "";
 
     public string SizeText => ByteSize.Format(Node.Size);

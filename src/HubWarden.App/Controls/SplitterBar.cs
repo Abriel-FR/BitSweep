@@ -40,15 +40,15 @@ public sealed partial class SplitterBar : UserControl
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        var delta = e.Key switch
+        double? delta = e.Key switch
         {
             VirtualKey.Left => -KeyStep,
             VirtualKey.Right => KeyStep,
-            _ => 0,
+            _ => null,
         };
-        if (delta != 0)
+        if (delta is { } step)
         {
-            Moved?.Invoke(this, delta);
+            Moved?.Invoke(this, step);
             Committed?.Invoke(this, EventArgs.Empty);
             e.Handled = true;
         }

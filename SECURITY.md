@@ -17,4 +17,7 @@ Only the latest release receives security fixes.
 - Everything stays on the PC: no telemetry, no crash reporting, no data about the PC is sent anywhere. Public feeds (CVE lists) are downloaded whole and matched locally.
 - No plugin loading, no background process.
 - Data sources are official only (Windows Update, NVD, CVE.org, CISA KEV), over HTTPS.
-- Releases are built by GitHub Actions and signed through the SignPath Foundation.
+- Releases are built by GitHub Actions from a tag of this repository and published with SHA-256 checksums.
+  They are not code-signed yet: see the [code signing policy](README.md#code-signing-policy).
+
+Every promise and where it is enforced in the code: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).

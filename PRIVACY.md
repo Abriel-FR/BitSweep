@@ -7,7 +7,7 @@ HubWarden works **entirely on your computer**. It has no telemetry, no analytics
 Nothing about you or your PC. This program will not transfer any information to other networked systems unless
 specifically requested by the user.
 
-Network access happens only when you ask for it (button or scheduled task that you created), and only to
+Network access happens only when you ask for it (a button you click), and only to
 **download public data**, which is then compared with your PC locally:
 
 | Purpose | Source | What is downloaded |
@@ -20,7 +20,11 @@ Network access happens only when you ask for it (button or scheduled task that y
 Like any download, these servers see a standard web request (your IP address and a generic user agent).
 Their own privacy policies apply to that request. HubWarden adds no identifier, no list of software, drivers, files or paths.
 
-An offline mode and the full list of contacted domains will be available in Settings.
+In *Settings > Privacy and network*, an **Offline mode** blocks every download, and the list of sites HubWarden may
+contact is shown. That list is the one enforced in the code: any other site, including after a redirect, is refused.
+Each download is written to `%LOCALAPPDATA%\HubWarden\logs\downloads.log` (address without query string), on this PC only.
+
+How to check all this yourself: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
 
 ## What stays on your computer
 

@@ -87,7 +87,7 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
 
     /// <summary>
     /// Downloads the public vulnerability data (whole feeds, nothing about this PC is sent), then compares locally.
-    /// Only on the user's click (or a scheduled scan they created).
+    /// Only on the user's click.
     /// </summary>
     public IAsyncRelayCommand CheckCommand { get; }
 

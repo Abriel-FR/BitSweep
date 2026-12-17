@@ -26,8 +26,15 @@ SignPath Foundation conditions (https://signpath.org/terms), checked before appl
 - "Code signing policy" and privacy statement in README (home page) and linked from every release.
 - Installer has an uninstaller; system changes are confirmed and preceded by a restore point.
 
-Apply at https://signpath.org/apply. Decision (Dec 2026): apply with v1.0, once the project has users and a track record
-(the form asks for reputation: downloads, stars, community links).
+Apply at https://signpath.org/apply. Besides the conditions above, SignPath judges the project's reputation: independent
+evidence of use (reviews, articles, community discussions, WinGet listing, downloads, stars). Stars alone are not enough.
+
+After acceptance:
+
+1. Create the SignPath project and policy described above; import the artifact configurations.
+2. Add the variable and the secret listed at the top of this section.
+3. Update the "Code signing policy" section of the README (status: signed) and the release body.
+4. Next tag: the Release workflow submits both signing requests; the approver approves them in SignPath.
 
 ## WinGet
 

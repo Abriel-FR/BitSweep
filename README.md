@@ -155,7 +155,8 @@ Requires Windows 11 (x64).
 This program will not transfer any information to other networked systems unless specifically requested by the user.
 When you start an update of public data (vulnerability lists, driver updates, new HubWarden version), HubWarden only
 *downloads* public files: it never sends your installed software, drivers, files, paths or any identifier.
-No telemetry, no account, no analytics. Details: [PRIVACY.md](PRIVACY.md).
+No telemetry, no account, no analytics. Details: [PRIVACY.md](PRIVACY.md). Every promise, where it is enforced in
+the code and how to check it yourself: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
 
 ## Security
 
@@ -180,19 +181,31 @@ One project per tab (`src/HubWarden.Modules.*`), tests with xUnit v3 (they also 
 
 ## Code signing policy
 
-Releases are **not code-signed yet**: Windows SmartScreen may warn you. Check the installer against `SHA256SUMS.txt`.
-We plan to apply for free code signing from [SignPath Foundation](https://signpath.org/). The application has **not been
-made yet**, and HubWarden is not signed by SignPath today. If it is accepted, signed releases will follow the policy below.
+**Current status: releases are not code-signed.** Windows SmartScreen may warn you. Check the installer against
+`SHA256SUMS.txt`. We are applying for free code signing from the [SignPath Foundation](https://signpath.org/).
+HubWarden is **not** signed by SignPath today; this section will say so as soon as it is.
 
-Only binaries built by the [Release workflow](.github/workflows/release.yml) from this repository's source code will be signed.
-Every signing request will be approved manually by an approver.
+Once accepted, signed releases will carry this mention:
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+Rules for signed releases:
+
+- Only binaries built by the public [Release workflow](.github/workflows/release.yml) from a tag of this repository are
+  signed: the app, its elevated helper and the installer. No third-party binary is signed with the HubWarden certificate.
+- Every signing request is approved manually by an approver.
+- Product name and version are checked for each signed file.
 
 Team roles:
 
 - Committers and reviewers: [Abriel-FR](https://github.com/Abriel-FR)
 - Approvers: [Abriel-FR](https://github.com/Abriel-FR)
 
-Every change, including AI-assisted ones, goes through a pull request reviewed by a committer before it is merged.
+The maintainer writes the code with the help of an AI coding assistant (Claude). Every change goes through a pull request
+with the full test suite and CodeQL, and the maintainer decides what is merged and released. External contributions are
+reviewed by a committer before they are merged. Details: [How the code is written](docs/TRANSPARENCY.md#6-how-the-code-is-written).
+
+Privacy: this program will not transfer any information to other networked systems unless specifically requested by the
+user. See the [privacy policy](PRIVACY.md) and [what HubWarden does, and how to check it yourself](docs/TRANSPARENCY.md).
 
 ## License
 

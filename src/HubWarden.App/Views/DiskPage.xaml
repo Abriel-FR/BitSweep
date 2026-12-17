@@ -116,6 +116,14 @@
                     Content="Cancel"
                     Command="{x:Bind ViewModel.CancelCommand}"
                     Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
+                <Button
+                    Command="{x:Bind ViewModel.ExportCsvCommand}"
+                    ToolTipService.ToolTip="Save the scan result as a CSV file (opens in Excel)">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xEDE1;" FontSize="16" />
+                    <TextBlock Text="Export CSV" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button

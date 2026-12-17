@@ -63,6 +63,7 @@ public sealed class DiskViewModel : ObservableObject
         SortCommand = new RelayCommand<string>(SortBy);
         AnalyzeFolderCommand = new AsyncRelayCommand<DiskRowViewModel>(AnalyzeFolderAsync, row => row is { CanAnalyze: true } && IsIdle);
         UpOneLevelCommand = new AsyncRelayCommand(UpOneLevelAsync, () => ParentTarget is not null && IsIdle);
+        ExportCsvCommand = new AsyncRelayCommand(ExportCsvAsync, () => Root is not null && IsIdle);
         RefreshDrives();
     }
 
@@ -108,6 +109,12 @@ public sealed class DiskViewModel : ObservableObject
     /// <summary>Parent of the current target, or null at the root of a drive.</summary>
     public string? ParentTarget => ScanTarget is { } target ? Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(target)) : null;
 
+    /// <summary>D-07: saves the scan result as a CSV file chosen by the user.</summary>
+    public IAsyncRelayCommand ExportCsvCommand { get; }
+
+    /// <summary>Asks where to save the CSV (suggested file name given); set by the view. Null = cancelled.</summary>
+    public Func<string, Task<string?>>? PickCsvPathAsync { get; set; }
+
     /// <summary>D-05: space of the scanned target split by file type, largest first (empty before a scan).</summary>
     public IReadOnlyList<FileTypeShare> TypeBreakdown
     {
@@ -149,6 +156,7 @@ public sealed class DiskViewModel : ObservableObject
             if (SetProperty(ref _root, value))
             {
                 UpdateTypeBreakdown();
+                ExportCsvCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -215,6 +223,7 @@ public sealed class DiskViewModel : ObservableObject
             if (SetProperty(ref _isScanning, value))
             {
                 OnPropertyChanged(nameof(IsIdle));
+                ExportCsvCommand.NotifyCanExecuteChanged();
                 AnalyzeFolderCommand.NotifyCanExecuteChanged();
                 UpOneLevelCommand.NotifyCanExecuteChanged();
             }
@@ -261,6 +270,37 @@ public sealed class DiskViewModel : ObservableObject
         }
 
         await ScanCommand.ExecuteAsync(null).ConfigureAwait(true);
+    }
+
+    private async Task ExportCsvAsync(CancellationToken cancellationToken)
+    {
+        if (Root is not { } root || PickCsvPathAsync is null)
+        {
+            return;
+        }
+
+        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(root.FullPath));
+        var suggested = $"HubWarden disk {(string.IsNullOrEmpty(name) ? root.FullPath.TrimEnd('\\', ':', '/') : name)} {DateTime.Now:yyyy-MM-dd}";
+        if (await PickCsvPathAsync(suggested).ConfigureAwait(true) is not { } path)
+        {
+            return;
+        }
+
+        try
+        {
+            // UTF-8 with BOM so Excel shows accents; separator of the user's culture so columns split.
+            await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            await using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            var culture = CultureInfo.CurrentCulture;
+            var lines = await DiskCsvExport.WriteAsync(root, writer, culture.TextInfo.ListSeparator, culture, cancellationToken).ConfigureAwait(true);
+            HasError = false;
+            Status = $"Exported {lines.ToString("N0", culture)} lines to {path}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            HasError = true;
+            Status = $"Could not save the CSV file: {ex.Message}";
+        }
     }
 
     private void UpdateTypeBreakdown() => TypeBreakdown = Root is { } root ? FileTypeBreakdown.Of(root) : [];

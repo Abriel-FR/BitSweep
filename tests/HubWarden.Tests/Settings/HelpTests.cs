@@ -6,23 +6,60 @@ namespace HubWarden.Tests.Settings;
 public sealed class HelpTests
 {
     [Fact]
-    public void Every_article_has_a_title_and_text()
+    public void Guides_cover_every_screen_and_the_faq_comes_last()
     {
-        Assert.Equal(9, HelpViewModel.Articles.Count);
-        Assert.All(HelpViewModel.Articles, a =>
+        var titles = HelpViewModel.Topics.Select(t => t.Title).ToList();
+        foreach (var screen in new[] { "Home", "Disk", "Drivers", "Vulnerabilities", "Registry", "Settings" })
         {
-            Assert.False(string.IsNullOrWhiteSpace(a.Title));
-            Assert.NotEmpty(a.Paragraphs);
-        });
-        Assert.Equal(HelpViewModel.Articles.Count, HelpViewModel.Articles.Select(a => a.Title).Distinct().Count());
+            Assert.Contains(titles, t => t.StartsWith(screen, StringComparison.Ordinal));
+        }
+
+        Assert.True(HelpViewModel.Topics[^1].IsFaq);
+        Assert.True(HelpViewModel.Topics[^1].Questions.Count >= 10);
+        Assert.Equal(titles.Count, titles.Distinct().Count());
     }
 
     [Fact]
-    public void Selecting_nothing_falls_back_to_the_first_article()
+    public void Every_topic_has_content_and_groups_are_marked_once()
     {
-        var vm = new HelpViewModel { Selected = HelpViewModel.Articles[3] };
-        vm.Selected = null!;
-        Assert.Same(HelpViewModel.Articles[0], vm.Selected);
+        Assert.All(HelpViewModel.Topics, t =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(t.Intro));
+            Assert.True(t.Sections.Count > 0 || t.Questions.Count > 0);
+            Assert.All(t.Sections, s => Assert.True(s.HasText || s.HasPoints));
+        });
+        Assert.Equal(2, HelpViewModel.Topics.Count(t => t.StartsGroup));
+    }
+
+    [Fact]
+    public void Steps_are_numbered_and_bullets_are_dots()
+    {
+        var start = HelpViewModel.Topics[0].Sections[0];
+        Assert.Equal(["1.", "2.", "3.", "4.", "5."], start.Points.Select(p => p.Marker));
+        Assert.Equal("•", HelpViewModel.Topics[0].Sections[1].Points[0].Marker);
+    }
+
+    [Fact]
+    public void Search_finds_faq_answers_and_keeps_a_visible_selection()
+    {
+        var vm = new HelpViewModel { Search = "smartscreen" };
+
+        Assert.Single(vm.Visible);
+        Assert.True(vm.Selected.IsFaq);
+
+        vm.Search = "no such word anywhere";
+        Assert.True(vm.HasNoResult);
+
+        vm.Search = string.Empty;
+        Assert.Equal(HelpViewModel.Topics.Count, vm.Visible.Count);
+    }
+
+    [Fact]
+    public void Search_needs_every_word()
+    {
+        var vm = new HelpViewModel { Search = "roll back" };
+        Assert.All(vm.Visible, t => Assert.True(t.Matches("roll") && t.Matches("back")));
+        Assert.Contains(vm.Visible, t => t.Title.StartsWith("Drivers", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -38,10 +75,10 @@ public sealed class HelpTests
     }
 
     [Fact]
-    public void Network_article_matches_the_enforced_site_list()
+    public void Help_names_the_same_sources_as_the_enforced_site_list()
     {
-        var text = string.Join(' ', HelpViewModel.Articles.Single(a => a.Title == "What goes on the network?").Callouts.Select(c => c.Text));
-        Assert.Contains("NVD", text, StringComparison.Ordinal);
+        var vulnerabilities = HelpViewModel.Topics.Single(t => t.Title.StartsWith("Vulnerabilities", StringComparison.Ordinal));
+        Assert.True(vulnerabilities.Matches("NVD CISA"));
         Assert.Contains(NetworkPolicy.Domains, d => d.Host == "nvd.nist.gov");
         Assert.Contains(NetworkPolicy.Domains, d => d.Host == "www.cisa.gov");
     }

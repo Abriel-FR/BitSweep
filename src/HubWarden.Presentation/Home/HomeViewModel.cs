@@ -114,17 +114,92 @@ public sealed class HomeViewModel : ObservableObject
         }
     }
 
-    public string Processor => _machine?.Processor ?? "…";
+    public string Processor => _machine is null ? "…" : ShortProcessor(_machine.Processor);
 
-    public string Graphics => _machine?.Graphics ?? "…";
+    public string ProcessorFull => _machine?.Processor ?? string.Empty;
+
+    public string ProcessorDetail => _machine is { Threads: > 0 } m ? $"{m.Threads} threads" : string.Empty;
+
+    public string Graphics => _machine is null ? "…" : ShortGraphics(_machine.Graphics);
+
+    public string GraphicsFull => _machine?.Graphics ?? string.Empty;
+
+    public string GraphicsDetail => _machine?.GraphicsDriver is { Length: > 0 } driver ? $"Driver {driver}" : string.Empty;
 
     public string Memory => _machine is null ? "…" : $"{Math.Round(_machine.MemoryBytes / 1073741824.0):0} GB";
+
+    public double MemoryPercent => _machine is { MemoryBytes: > 0, MemoryInUseBytes: > 0 } m ? 100.0 * m.MemoryInUseBytes / m.MemoryBytes : 0;
+
+    public string MemoryDetail => _machine is { MemoryInUseBytes: > 0 } m ? $"{m.MemoryInUseBytes / 1073741824.0:0.0} GB in use" : string.Empty;
 
     public string DisksTitle => _machine is null ? "…"
         : $"{_machine.Disks.Count} {(_machine.Disks.Count == 1 ? "drive" : "drives")} · {ByteSize.Format(_machine.Disks.Sum(d => d.TotalBytes))}";
 
-    public string DisksDetail => _machine is null ? string.Empty
-        : string.Join("  ", _machine.Disks.Select(d => $"{d.Root.TrimEnd('\\')} {d.UsedRatio:P0} full"));
+    public string DisksDetail => SystemDisk is { } d ? $"{d.Root.TrimEnd('\\')} {d.UsedRatio:P0} full" : string.Empty;
+
+    public double SystemDiskPercent => SystemDisk is { } d ? d.UsedRatio * 100 : 0;
+
+    public string SystemDiskKind => SystemDisk is { } d && d.UsedRatio >= 0.9 ? "Warning" : "Good";
+
+    private DiskSpace? SystemDisk => _machine?.Disks.FirstOrDefault(d => d.Root.StartsWith(Environment.GetEnvironmentVariable("SystemDrive") ?? "C:", StringComparison.OrdinalIgnoreCase))
+        ?? (_machine is { Disks.Count: > 0 } m ? m.Disks[0] : null);
+
+    /// <summary>"AMD Ryzen 5 5600X 6-Core Processor" → "Ryzen 5 5600X"; the full name stays in the tooltip.</summary>
+    public static string ShortProcessor(string name)
+    {
+        var text = name;
+        foreach (var noise in new[] { "(R)", "(TM)", "(tm)", "CPU", "Processor", "AMD ", "Intel " })
+        {
+            text = text.Replace(noise, " ", StringComparison.OrdinalIgnoreCase);
+        }
+
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\b\d+-Core\b|@.*$|\bwith Radeon.*$", " ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        text = string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return text.Length == 0 ? name : text;
+    }
+
+    /// <summary>"NVIDIA GeForce RTX 4070" → "RTX 4070"; the full name stays in the tooltip.</summary>
+    public static string ShortGraphics(string name)
+    {
+        var first = name.Split(" + ")[0];
+        foreach (var brand in new[] { "NVIDIA GeForce ", "NVIDIA ", "AMD Radeon ", "AMD ", "Intel(R) ", "Intel " })
+        {
+            if (first.StartsWith(brand, StringComparison.OrdinalIgnoreCase) && first.Length > brand.Length)
+            {
+                first = first[brand.Length..];
+                break;
+            }
+        }
+
+        return first;
+    }
+
+    // ---- Area rings (one per card) ----
+
+    public int? DiskScore => Health.AreaScore("disk");
+
+    public double DiskRing => DiskScore ?? 0;
+
+    public string DiskScoreText => DiskScore?.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public int? DriverScore => Health.AreaScore("drivers");
+
+    public double DriverRing => DriverScore ?? 0;
+
+    public string DriverScoreText => DriverScore?.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public int? VulnerabilityScore => Health.AreaScore("cve");
+
+    public double VulnerabilityRing => VulnerabilityScore ?? 0;
+
+    public string VulnerabilityScoreText => VulnerabilityScore?.ToString(CultureInfo.CurrentCulture) ?? "–";
+
+    public int? RegistryScore => Health.AreaScore("registry");
+
+    public double RegistryRing => RegistryScore ?? 0;
+
+    public string RegistryScoreText => RegistryScore?.ToString(CultureInfo.CurrentCulture) ?? "–";
+
 
     // ---- Disk card ----
 
@@ -240,6 +315,8 @@ public sealed class HomeViewModel : ObservableObject
     public string ScoreText => HasScore ? Health.Score.ToString(CultureInfo.CurrentCulture) : "–";
 
     public string ScoreLabel => HasScore ? Health.Label : "Not checked yet";
+
+    public string ScoreKind => HasScore ? Health.Kind : "Neutral";
 
     public bool IsScoreGood => HasScore && Health.Kind == "Good";
 

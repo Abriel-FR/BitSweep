@@ -96,6 +96,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Spacing="4">
         <TextBlock Text="{x:Bind ViewModel.Title}" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock Text="{x:Bind ViewModel.Description}" Foreground="{ThemeResource HwTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
         <TextBlock
             Text="{x:Bind ViewModel.Summary, Mode=OneWay}"
             Foreground="{ThemeResource HwTextSecondaryBrush}"

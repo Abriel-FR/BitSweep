@@ -21,7 +21,7 @@ internal static partial class SecurityStatus
 
     public static IReadOnlyList<SecurityCheck> Read() =>
     [
-        FromCenter("antivirus", "Antivirus", Antivirus, "On", "Off or out of date", "Snoozed"),
+        WithDefenderFallback(FromCenter("antivirus", "Antivirus", Antivirus, "On", "Off or out of date", "Snoozed")),
         FromCenter("firewall", "Firewall", Firewall, "On", "Off", "Snoozed"),
         FromCenter("updates", "Automatic updates", AutoUpdate, "On", "Turned off", "Paused"),
         SecureBoot(),
@@ -49,6 +49,48 @@ internal static partial class SecurityStatus
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
         {
             return new SecurityCheck(id, name, SecurityState.Unknown, "Not reported by Windows");
+        }
+    }
+
+    // Some PCs answer "not monitored" for the antivirus although Microsoft Defender runs. Defender's own
+    // settings (readable without admin rights) then tell whether real-time protection is on.
+    private static SecurityCheck WithDefenderFallback(SecurityCheck check)
+    {
+        if (check.State != SecurityState.Unknown)
+        {
+            return check;
+        }
+
+        const string defender = @"SOFTWARE\Microsoft\Windows Defender";
+        const string policy = @"SOFTWARE\Policies\Microsoft\Windows Defender";
+        if (ReadDword(policy, "DisableAntiSpyware") == 1 || ReadDword(defender, "DisableAntiSpyware") == 1)
+        {
+            return check;
+        }
+
+        var realTimeOff = ReadDword($@"{policy}\Real-Time Protection", "DisableRealtimeMonitoring") == 1
+            || ReadDword($@"{defender}\Real-Time Protection", "DisableRealtimeMonitoring") == 1;
+        if (!KeyExists($@"{defender}\Real-Time Protection"))
+        {
+            return check;
+        }
+
+        return realTimeOff
+            ? new SecurityCheck(check.Id, check.Name, SecurityState.Off, "Microsoft Defender real-time protection is off")
+            : new SecurityCheck(check.Id, check.Name, SecurityState.Good, "Microsoft Defender");
+    }
+
+    private static bool KeyExists(string path)
+    {
+        try
+        {
+            using var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var key = hive.OpenSubKey(path);
+            return key is not null;
+        }
+        catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return false;
         }
     }
 

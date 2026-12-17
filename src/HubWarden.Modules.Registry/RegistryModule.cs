@@ -9,7 +9,7 @@ public sealed class RegistryModule(TimeProvider clock) : IFeatureModule
 
     public string Title => "Registry";
 
-    public string Description => "Find registry entries that start missing files, and unusual startup hooks.";
+    public string Description => "Security hygiene · orphan references in startup, services, drivers, COM and shell extensions";
 
     public string IconGlyph => "\uE943";
 

@@ -12,6 +12,15 @@ public sealed record HealthResult(int Score, IReadOnlyList<HealthAction> Actions
     public string Kind => Score >= 85 ? "Good" : Score >= 70 ? "Warning" : "Critical";
 
     public string Label => Score >= 85 ? "Good shape" : Score >= 70 ? "Needs attention" : "At risk";
+
+    /// <summary>
+    /// Score of one area for its card ring: 100 minus twice the points it costs, or null when the area has
+    /// no recent result. Twice, because each area is capped well below 100 in the overall score.
+    /// </summary>
+    public int? AreaScore(string tab) =>
+        TabKinds.TryGetValue(tab, out var kind) && kind != "Neutral"
+            ? Math.Max(0, 100 - (2 * Actions.Where(a => a.TabId == tab).Sum(a => a.Points)))
+            : null;
 }
 
 /// <summary>

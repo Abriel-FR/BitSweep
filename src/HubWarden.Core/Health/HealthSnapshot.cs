@@ -7,7 +7,10 @@ public sealed record MachineInfo(
     string Processor,
     string Graphics,
     long MemoryBytes,
-    IReadOnlyList<DiskSpace> Disks);
+    IReadOnlyList<DiskSpace> Disks,
+    int Threads = 0,
+    long MemoryInUseBytes = 0,
+    string? GraphicsDriver = null);
 
 public sealed record DiskSpace(string Root, long TotalBytes, long FreeBytes)
 {

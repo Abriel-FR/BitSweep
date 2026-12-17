@@ -13,6 +13,21 @@
          narrow = module cards in 2 x 2. Nothing is cut: every row can wrap or stack. -->
     <VisualStateManager.VisualStateGroups>
       <VisualStateGroup>
+        <!-- Wide page (1920 px screen at 100 %, larger screens, or zoomed out): flaws and folders move to a side column, stacked,
+             so the cards use the width instead of leaving empty margins. -->
+        <VisualState x:Name="UltraWide">
+          <VisualState.Setters>
+            <Setter Target="PageStack.MaxWidth" Value="3400" />
+            <Setter Target="PageGrid.ColumnSpacing" Value="16" />
+            <Setter Target="SideColumn.Width" Value="2*" />
+            <Setter Target="BottomRow.(Grid.Row)" Value="0" />
+            <Setter Target="BottomRow.(Grid.Column)" Value="1" />
+            <Setter Target="BottomRow.ColumnSpacing" Value="0" />
+            <Setter Target="FoldersColumn.Width" Value="0" />
+            <Setter Target="FoldersCard.(Grid.Row)" Value="1" />
+            <Setter Target="FoldersCard.(Grid.Column)" Value="0" />
+          </VisualState.Setters>
+        </VisualState>
         <VisualState x:Name="Wide">
         </VisualState>
         <VisualState x:Name="Medium">
@@ -47,7 +62,7 @@
     </VisualStateManager.VisualStateGroups>
 
   <ScrollViewer>
-    <StackPanel Padding="32,24,32,32" Spacing="16" MaxWidth="1600">
+    <StackPanel x:Name="PageStack" Padding="32,24,32,32" Spacing="16" MaxWidth="1600">
 
       <!-- Header: title, machine and last check, refresh. -->
       <Grid ColumnSpacing="12">
@@ -74,6 +89,18 @@
           </Button>
         </StackPanel>
       </Grid>
+
+      <!-- Main column (score, machine, modules, security) and, when very wide, a side column for flaws and folders. -->
+      <Grid x:Name="PageGrid" ColumnSpacing="0" RowSpacing="16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="5*" />
+          <ColumnDefinition x:Name="SideColumn" Width="0" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+      <StackPanel Spacing="16">
 
       <!-- Score and machine summary (read locally). -->
       <Grid x:Name="TopRow" ColumnSpacing="16" RowSpacing="16">
@@ -342,8 +369,10 @@
         </StackPanel>
       </Border>
 
+      </StackPanel>
+
       <!-- Flaws in your programs and largest folders. -->
-      <Grid x:Name="BottomRow" ColumnSpacing="16" RowSpacing="16">
+      <Grid x:Name="BottomRow" Grid.Row="1" ColumnSpacing="16" RowSpacing="16" VerticalAlignment="Top">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="3*" />
           <ColumnDefinition x:Name="FoldersColumn" Width="2*" />
@@ -424,6 +453,7 @@
             </ItemsControl>
           </StackPanel>
         </Border>
+      </Grid>
       </Grid>
     </StackPanel>
   </ScrollViewer>

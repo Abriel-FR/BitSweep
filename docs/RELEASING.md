@@ -36,6 +36,20 @@ After acceptance:
 3. Update the "Code signing policy" section of the README (status: signed) and the release body.
 4. Next tag: the Release workflow submits both signing requests; the approver approves them in SignPath.
 
+## SmartScreen (while releases are unsigned)
+
+After each release is published, submit the installer to Microsoft so that SmartScreen and Defender learn it sooner
+(free, takes 5 minutes, needs a Microsoft account):
+
+1. Download `HubWarden-Setup-x.y.z-x64.exe` from the release.
+2. Go to https://www.microsoft.com/wdsi/filesubmission and choose **Home customer**.
+3. Product: *Microsoft Defender SmartScreen*. Select the file. Answer: *Incorrectly detected as malware/malicious*
+   (or *I believe this file should not be detected* depending on the form wording).
+4. Comment: `Open source (GPL-3.0) Windows maintenance app, built by GitHub Actions from https://github.com/Abriel-FR/HubWarden, release vX.Y.Z. SHA-256: <hash>. Unsigned pending SignPath Foundation application.`
+5. Keep the submission ID. Microsoft answers by e-mail, usually within a few days.
+
+Only the file and the comment are sent: no user data (it is our own installer).
+
 ## WinGet
 
 After the release is published, see [winget.md](winget.md).

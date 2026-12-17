@@ -150,6 +150,15 @@ Coming next (subject to change):
 
 Requires Windows 11 (x64).
 
+### "Windows protected your PC"?
+
+HubWarden is not code-signed yet (see [Code signing policy](#code-signing-policy)), so Microsoft Defender SmartScreen
+may show this blue window for a new version. It means "not yet known", not "dangerous". Once you have checked the
+SHA-256 (step 2), click **More info**, check that the file name is `HubWarden-Setup-...-x64.exe`, then **Run anyway**.
+If the SHA-256 does not match, do not run it, and please [open an issue](../../issues).
+
+Each release is also sent to Microsoft for analysis as a legitimate program, which helps SmartScreen recognise it sooner.
+
 ## Privacy
 
 This program will not transfer any information to other networked systems unless specifically requested by the user.

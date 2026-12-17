@@ -1,4 +1,5 @@
 using HubWarden.Presentation.Home;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -8,7 +9,14 @@ namespace HubWarden.App.Views;
 /// <summary>Home page ("PC health"). Logic lives in HomeViewModel.</summary>
 public sealed partial class HomePage : Page
 {
-    public HomePage() => InitializeComponent();
+    private DispatcherQueueTimer? _loadTimer;
+    private bool _reading;
+
+    public HomePage()
+    {
+        InitializeComponent();
+        Unloaded += (_, _) => _loadTimer?.Stop();
+    }
 
     public HomeViewModel ViewModel { get; private set; } = null!;
 
@@ -17,7 +25,44 @@ public sealed partial class HomePage : Page
         ArgumentNullException.ThrowIfNull(e);
         ViewModel = (HomeViewModel)e.Parameter;
         base.OnNavigatedTo(e);
+        StartLoadTimer();
         await ViewModel.EnsureLoadedAsync();
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        _loadTimer?.Stop();
+        base.OnNavigatedFrom(e);
+    }
+
+    // Processor and graphics load, every 2 s while this page is on screen only (no background work).
+    private void StartLoadTimer()
+    {
+        _loadTimer ??= DispatcherQueue.CreateTimer();
+        _loadTimer.Interval = TimeSpan.FromSeconds(2);
+        _loadTimer.Tick -= OnLoadTick;
+        _loadTimer.Tick += OnLoadTick;
+        _loadTimer.Start();
+        OnLoadTick(_loadTimer, null);
+    }
+
+    private async void OnLoadTick(DispatcherQueueTimer sender, object? args)
+    {
+        if (_reading)
+        {
+            return;
+        }
+
+        _reading = true;
+        try
+        {
+            var load = await Task.Run(ViewModel.ReadLoad);
+            ViewModel.ApplyLoad(load);
+        }
+        finally
+        {
+            _reading = false;
+        }
     }
 
     private void OnActionClick(object sender, RoutedEventArgs e)

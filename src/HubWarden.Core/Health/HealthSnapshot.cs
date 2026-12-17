@@ -10,7 +10,9 @@ public sealed record MachineInfo(
     IReadOnlyList<DiskSpace> Disks,
     int Threads = 0,
     long MemoryInUseBytes = 0,
-    string? GraphicsDriver = null);
+    string? GraphicsDriver = null,
+    int CpuMhz = 0,
+    long GraphicsMemoryBytes = 0);
 
 public sealed record DiskSpace(string Root, long TotalBytes, long FreeBytes)
 {
@@ -39,6 +41,15 @@ public interface ISystemInfo
 
     /// <summary>Asks Windows (Security Center and registry) whether its protections are on. Local only.</summary>
     IReadOnlyList<SecurityCheck> ReadSecurity();
+
+    /// <summary>Current processor and graphics load (Windows performance counters, no admin). Null parts are unknown.</summary>
+    LiveLoad ReadLoad() => LiveLoad.Unknown;
+}
+
+/// <summary>Load at one moment: processor and graphics (3D engine) in percent.</summary>
+public sealed record LiveLoad(double? CpuPercent, double? GpuPercent)
+{
+    public static readonly LiveLoad Unknown = new(null, null);
 }
 
 public sealed record FolderSize(string Path, long Bytes);

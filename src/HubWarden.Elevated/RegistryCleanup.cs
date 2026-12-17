@@ -28,6 +28,7 @@ internal static class RegistryCleanup
             .ToList();
         if (selected.Count == 0)
         {
+            RegistryBackups.SaveUnremovable(wanted);
             return ElevationExitCode.NothingToInstall;
         }
 
@@ -42,6 +43,14 @@ internal static class RegistryCleanup
         RegistryBackups.Save(RegFile.Write(registry, selected.SelectMany(i => i.Targets), title), DateTimeOffset.UtcNow);
 
         var failed = RegistryFixer.Apply(new WindowsRegistryEditor(), selected);
-        return failed == 0 && selected.Count == wanted.Count ? ElevationExitCode.Success : ElevationExitCode.PartiallyInstalled;
+
+        // Client rule: an entry HubWarden could not remove (or no longer finds) is not shown again.
+        var unremovable = failed.Select(i => i.FixId).Concat(wanted.Except(selected.Select(i => i.FixId))).ToList();
+        if (unremovable.Count > 0)
+        {
+            RegistryBackups.SaveUnremovable(unremovable);
+        }
+
+        return unremovable.Count == 0 ? ElevationExitCode.Success : ElevationExitCode.PartiallyInstalled;
     }
 }

@@ -54,7 +54,7 @@ public sealed class RegistryFixTests
         var issues = new RegistryScanner(registry, files, TestEnvironment.Resolver(files)).Scan(null, TestContext.Current.CancellationToken);
         var editor = new FakeEditor(registry);
 
-        Assert.Equal(0, RegistryFixer.Apply(editor, issues));
+        Assert.Empty(RegistryFixer.Apply(editor, issues));
 
         Assert.False(registry.Exists(RegistryRoot.LocalMachine, $@"{Clsid}\{{AA}}"));
         Assert.Null(registry.Value(RegistryRoot.CurrentUser, Run, "OldApp"));
@@ -77,8 +77,22 @@ public sealed class RegistryFixTests
         var registry = new FakeRegistry();
         var editor = new FakeEditor(registry);
         var issue = new RegistryIssue(RegistryCategory.Com, RegistryRisk.SafeToRemove, "x", "x", "x", null, false, [target]);
-        Assert.Equal(1, RegistryFixer.Apply(editor, [issue]));
+        Assert.Single(RegistryFixer.Apply(editor, [issue]));
         Assert.Empty(editor.Calls);
+    }
+
+    [Fact]
+    public void Entries_the_helper_could_not_remove_are_hidden_except_startup_hooks()
+    {
+        RegistryIssue Issue(RegistryCategory category, string path) =>
+            new(category, RegistryRisk.SafeToRemove, path, "x", "x", null, false, [new RegistryTarget(RegistryRoot.LocalMachine, path, null, RegistryAction.DeleteKey)]);
+        var com = Issue(RegistryCategory.Com, @"Software\Classes\CLSID\{1}");
+        var hook = Issue(RegistryCategory.Persistence, @"Software\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\a.exe");
+        var other = Issue(RegistryCategory.Com, @"Software\Classes\CLSID\{2}");
+
+        var shown = RegistryModule.HideUnremovable([com, hook, other], new HashSet<string> { com.FixId, hook.FixId });
+
+        Assert.Equal([hook, other], shown);
     }
 
     [Fact]

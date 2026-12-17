@@ -43,12 +43,12 @@ public static class RegistryFixer
         return false;
     }
 
-    /// <summary>Applies every target of every issue. Returns the number of issues that could not be fully fixed.</summary>
-    public static int Apply(IRegistryEditor editor, IEnumerable<RegistryIssue> issues)
+    /// <summary>Applies every target of every issue. Returns the issues that could not be fully fixed.</summary>
+    public static IReadOnlyList<RegistryIssue> Apply(IRegistryEditor editor, IEnumerable<RegistryIssue> issues)
     {
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(issues);
-        var failed = 0;
+        var failed = new List<RegistryIssue>();
         foreach (var issue in issues)
         {
             var ok = true;
@@ -86,7 +86,7 @@ public static class RegistryFixer
 
             if (!ok)
             {
-                failed++;
+                failed.Add(issue);
             }
         }
 

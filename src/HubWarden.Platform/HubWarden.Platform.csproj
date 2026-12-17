@@ -9,6 +9,8 @@
   <ItemGroup>
     <!-- WMI, read-only: root\SecurityCenter2 lists the antivirus products and whether each is on. -->
     <PackageReference Include="System.Management" />
+    <!-- Performance counters, read-only: graphics engine load for the home page (like Task Manager). -->
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\HubWarden.Core\HubWarden.Core.csproj" />

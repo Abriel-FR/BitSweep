@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using HubWarden.Core.Elevation;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
@@ -96,6 +97,51 @@ public static partial class RegistryBackups
         }
 
         return result.OrderByDescending(b => b.CreatedAt).ToList();
+    }
+
+    private const string UnremovableFile = "unremovable.txt";
+    private const int MaxUnremovable = 2000;
+
+    /// <summary>
+    /// Fingerprints of entries the helper could not remove. Read without admin rights; only a file written by
+    /// the helper (owned by Administrators) counts, and only well-formed fingerprints are kept.
+    /// </summary>
+    public static IReadOnlySet<string> ReadUnremovable()
+    {
+        var path = System.IO.Path.Join(Folder, UnremovableFile);
+        try
+        {
+            if (!File.Exists(path) || (OperatingSystem.IsWindows() && !IsTrusted(path)))
+            {
+                return new HashSet<string>();
+            }
+
+            return File.ReadLines(path).Take(MaxUnremovable).Where(RegistryFixArguments.IsFixId).ToHashSet(StringComparer.Ordinal);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return new HashSet<string>();
+        }
+    }
+
+    /// <summary>Adds fingerprints to the unremovable list (elevated helper only).</summary>
+    [SupportedOSPlatform("windows")]
+    public static void SaveUnremovable(IEnumerable<string> fixIds)
+    {
+        EnsureSecureFolder();
+        var all = ReadUnremovable().Concat(fixIds.Where(RegistryFixArguments.IsFixId)).Distinct(StringComparer.Ordinal).TakeLast(MaxUnremovable).ToList();
+        var path = System.IO.Path.Join(Folder, UnremovableFile);
+        var temp = System.IO.Path.Join(Folder, $"{Guid.NewGuid():N}.tmp");
+        using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        using (var writer = new StreamWriter(stream))
+        {
+            foreach (var id in all)
+            {
+                writer.WriteLine(id);
+            }
+        }
+
+        File.Move(temp, path, overwrite: true);
     }
 
     /// <summary>Writes a new backup (elevated helper only). Throws if the folder cannot be secured.</summary>

@@ -41,26 +41,74 @@ public sealed partial class SettingsPage : Page
         {
             0 => AppearanceSection,
             1 => PrivacySection,
-            2 => ProtectionSection,
-            3 => AboutSection,
+            2 => DatabasesSection,
+            3 => ProtectionSection,
+            4 => AboutSection,
             _ => null,
         };
         target?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = true });
     }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e) => await ViewModel.RefreshStorageAsync();
 
     private void OnOpenLogs(object sender, RoutedEventArgs e)
     {
         try
         {
             Directory.CreateDirectory(SettingsViewModel.LogsFolder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        OpenFolder(SettingsViewModel.LogsFolder);
+    }
+
+    // The backup folder is created by the elevated helper only; nothing to open before the first backup.
+    private void OnOpenBackups(object sender, RoutedEventArgs e)
+    {
+        if (Directory.Exists(SettingsViewModel.BackupsFolder))
+        {
+            OpenFolder(SettingsViewModel.BackupsFolder);
+        }
+    }
+
+    private static void OpenFolder(string folder)
+    {
+        try
+        {
             // Full path to explorer.exe: never resolved from PATH or the current folder.
             var explorer = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(explorer, $"\"{SettingsViewModel.LogsFolder}\"") { UseShellExecute = false });
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(explorer, $"\"{folder}\"") { UseShellExecute = false });
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+        catch (System.ComponentModel.Win32Exception)
         {
-            // Explorer could not start: nothing else to do, the logs stay where they are.
+            // Explorer could not start: nothing else to do, the files stay where they are.
         }
+    }
+
+    private async void OnResetDatabase(object sender, RoutedEventArgs e)
+    {
+        if (await ConfirmAsync("Reset the security databases?", "The local copy of the public flaw lists is deleted. Until the next update, the Vulnerabilities tab has nothing to compare with.", "Reset"))
+        {
+            await ViewModel.ResetDatabaseCommand.ExecuteAsync(null);
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string content, string action)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
+            Title = title,
+            Content = content,
+            PrimaryButtonText = action,
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     // Opens the download log in Notepad (full path, never resolved from PATH).
@@ -87,17 +135,7 @@ public sealed partial class SettingsPage : Page
     // Reset is destructive for preferences, so Windows-style confirmation first.
     private async void OnResetSettings(object sender, RoutedEventArgs e)
     {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            RequestedTheme = ActualTheme,
-            Title = "Reset all settings?",
-            Content = "Theme and other preferences go back to their defaults. Your scans, backups and logs are kept.",
-            PrimaryButtonText = "Reset",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
-        };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await ConfirmAsync("Reset all settings?", "Theme, Offline mode and other preferences go back to their defaults. Your scans, backups and logs are kept.", "Reset"))
         {
             ViewModel.ResetSettingsCommand.Execute(null);
         }

@@ -5,6 +5,9 @@ using HubWarden.Core.Logging;
 using HubWarden.Core.Network;
 using HubWarden.Core.Restore;
 using HubWarden.Core.Settings;
+using HubWarden.Modules.Cve.Data;
+using HubWarden.Modules.Registry;
+using HubWarden.Presentation.Cve;
 using HubWarden.Presentation.Updates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,6 +27,11 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly IRestorePointService _restorePoints;
     private readonly AppUpdateService? _updates;
     private readonly AppSettingsStore _settings;
+    private readonly VulnerabilitiesViewModel? _vulnerabilities;
+    private readonly string _databasePath;
+    private string _databaseText = "Reading...";
+    private string _backupsText = "Reading...";
+    private bool _hasDatabase;
     private string _message = string.Empty;
     private MessageKind _messageKind;
     private AvailableUpdate? _update;
@@ -33,8 +41,28 @@ public sealed class SettingsViewModel : ObservableObject
     private double _downloadProgress;
     private bool _isUpdateBusy;
 
-    public SettingsViewModel(IRestorePointService restorePoints, AppUpdateService? updates = null, AppSettingsStore? settings = null)
+    public SettingsViewModel(IRestorePointService restorePoints, AppUpdateService? updates = null, AppSettingsStore? settings = null, VulnerabilitiesViewModel? vulnerabilities = null, string? databasePath = null)
     {
+        _vulnerabilities = vulnerabilities;
+        _databasePath = databasePath ?? VulnerabilityStore.DefaultPath;
+        UpdateDatabaseCommand = new AsyncRelayCommand(UpdateDatabaseAsync, () => _vulnerabilities is { IsBusy: false });
+        ResetDatabaseCommand = new AsyncRelayCommand(ResetDatabaseAsync, () => HasDatabase && _vulnerabilities is not { IsBusy: true });
+        if (_vulnerabilities is not null)
+        {
+            _vulnerabilities.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(VulnerabilitiesViewModel.IsBusy))
+                {
+                    UpdateDatabaseCommand.NotifyCanExecuteChanged();
+                    ResetDatabaseCommand.NotifyCanExecuteChanged();
+                }
+                else if (e.PropertyName == nameof(VulnerabilitiesViewModel.Summary) && _vulnerabilities.IsBusy)
+                {
+                    DatabaseText = _vulnerabilities.Summary;
+                }
+            };
+        }
+
         _restorePoints = restorePoints;
         _updates = updates;
         _settings = settings ?? new AppSettingsStore(AppSettingsStore.DefaultPath);
@@ -101,6 +129,130 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>Local log of every download (site, path, result). Never sent anywhere.</summary>
     public static string DownloadLogPath => Path.Join(AppLog.DefaultFolder, "downloads.log");
+
+    // ---- Security databases and backups (ST-03) ----
+
+    /// <summary>Downloads the latest public lists, like "Check" on the Vulnerabilities tab.</summary>
+    public IAsyncRelayCommand UpdateDatabaseCommand { get; }
+
+    /// <summary>Deletes the local database; the next check downloads it again.</summary>
+    public IAsyncRelayCommand ResetDatabaseCommand { get; }
+
+    public string DatabaseText
+    {
+        get => _databaseText;
+        private set => SetProperty(ref _databaseText, value);
+    }
+
+    public bool HasDatabase
+    {
+        get => _hasDatabase;
+        private set
+        {
+            if (SetProperty(ref _hasDatabase, value))
+            {
+                ResetDatabaseCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public string BackupsText
+    {
+        get => _backupsText;
+        private set => SetProperty(ref _backupsText, value);
+    }
+
+    public static string BackupsFolder => RegistryBackups.Folder;
+
+    /// <summary>Reads the database and backup sizes (local files only). Called when the page opens.</summary>
+    public async Task RefreshStorageAsync()
+    {
+        var path = _databasePath;
+        var (database, backups) = await Task.Run(() => (ReadDatabase(path), ReadBackups())).ConfigureAwait(true);
+        HasDatabase = database is not null;
+        DatabaseText = DescribeDatabase(database);
+        BackupsText = backups;
+    }
+
+    public static string DescribeDatabase(DatabaseInfo? info) => info is null
+        ? "Not downloaded yet. Use Update now, or Check on the Vulnerabilities tab."
+        : string.Create(
+            CultureInfo.CurrentCulture,
+            $"{info.CveCount:N0} flaws, {info.KnownExploitedCount:N0} actively exploited. {FormatSize(info.Bytes)} on disk{(info.UpdatedAt is { } at ? $", updated {at.ToLocalTime():g}" : string.Empty)}.");
+
+    public static string FormatSize(long bytes) => bytes switch
+    {
+        >= 1L << 30 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (double)(1L << 30):0.0} GB"),
+        >= 1L << 20 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (double)(1L << 20):0} MB"),
+        >= 1L << 10 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (double)(1L << 10):0} KB"),
+        _ => string.Create(CultureInfo.CurrentCulture, $"{bytes} bytes"),
+    };
+
+    private static DatabaseInfo? ReadDatabase(string path)
+    {
+        try
+        {
+            return VulnerabilityDatabase.Read(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            return null;
+        }
+    }
+
+    private static string ReadBackups()
+    {
+        try
+        {
+            var list = RegistryBackups.List();
+            if (list.Count == 0)
+            {
+                return "No backup yet. One is made before every registry clean-up.";
+            }
+
+            var bytes = list.Sum(b => File.Exists(b.Path) ? new FileInfo(b.Path).Length : 0);
+            return string.Create(CultureInfo.CurrentCulture, $"{list.Count} {(list.Count == 1 ? "backup" : "backups")}, {FormatSize(bytes)}. Made before every registry clean-up; restore them from the Registry tab.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return "The backup folder could not be read.";
+        }
+    }
+
+    private async Task UpdateDatabaseAsync()
+    {
+        if (_vulnerabilities is null)
+        {
+            return;
+        }
+
+        await _vulnerabilities.CheckCommand.ExecuteAsync(null).ConfigureAwait(true);
+        await RefreshStorageAsync().ConfigureAwait(true);
+        if (_vulnerabilities.HasUpdateError)
+        {
+            ShowMessage(_vulnerabilities.UpdateError, MessageKind.Warning);
+        }
+    }
+
+    private async Task ResetDatabaseAsync()
+    {
+        try
+        {
+            VulnerabilityDatabase.Delete(_databasePath);
+            AppLog.Current.Info("settings", "vulnerability database deleted");
+            ShowMessage("The vulnerability database was deleted. Use Update now to download it again.", MessageKind.Success);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ShowMessage("The database is in use. Wait for the current check to finish, then try again.", MessageKind.Warning);
+        }
+
+        await RefreshStorageAsync().ConfigureAwait(true);
+        if (_vulnerabilities is not null)
+        {
+            await _vulnerabilities.RefreshCommand.ExecuteAsync(null).ConfigureAwait(true);
+        }
+    }
 
     /// <summary>Back to default settings. Scans, backups and logs are kept.</summary>
     public IRelayCommand ResetSettingsCommand { get; }

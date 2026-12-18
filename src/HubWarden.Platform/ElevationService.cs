@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using HubWarden.Core.Elevation;
+using HubWarden.Core.Logging;
 
 namespace HubWarden.Platform;
 
@@ -42,20 +43,26 @@ public sealed class ElevationService : IElevationService
             WorkingDirectory = Path.GetDirectoryName(_helperPath)!,
         };
 
+        // Audit: "admin <command> started" is on disk before the helper runs (command name only, no arguments).
+        using var timing = AppLog.Current.Time("admin", command.ToString());
         try
         {
             using var process = Process.Start(startInfo);
             if (process is null)
             {
+                timing.Failed = true;
                 return new ElevationResult(ElevationExitCode.OperationFailed, "The helper did not start.");
             }
 
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
             var code = (ElevationExitCode)process.ExitCode;
+            timing.Failed = code != ElevationExitCode.Success;
+            timing.Details = $"exit={code}";
             return new ElevationResult(code, ElevationMessages.Describe(code));
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
         {
+            timing.Details = "exit=UserCancelled";
             return new ElevationResult(ElevationExitCode.UserCancelled, ElevationMessages.Describe(ElevationExitCode.UserCancelled));
         }
     }

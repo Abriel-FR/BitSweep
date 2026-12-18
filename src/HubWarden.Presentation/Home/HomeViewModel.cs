@@ -55,6 +55,7 @@ public sealed class HomeViewModel : ObservableObject
         _clock = clock;
         _checks = checks;
         _cachePath = cachePath;
+        InterruptedMessage = DescribeInterrupted(AppLog.Current.InterruptedActions);
         RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsRefreshing);
         OpenTabCommand = new RelayCommand<string>(id =>
         {
@@ -63,6 +64,25 @@ public sealed class HomeViewModel : ObservableObject
                 Navigate?.Invoke(id);
             }
         });
+    }
+
+    /// <summary>
+    /// Shown once on Home when the previous session was killed during an action (empty otherwise).
+    /// A sudden close with HubWarden.exe gone is usually an antivirus quarantine (behaviour detection, unsigned app).
+    /// </summary>
+    public string InterruptedMessage { get; }
+
+    public bool HasInterruptedSession => InterruptedMessage.Length > 0;
+
+    /// <summary>Nothing when the last session closed normally or was ended while idle (e.g. Windows shut down).</summary>
+    public static string DescribeInterrupted(IReadOnlyList<string> actions)
+    {
+        ArgumentNullException.ThrowIfNull(actions);
+        return actions.Count == 0
+            ? string.Empty
+            : $"HubWarden was stopped during: {string.Join(", ", actions)}. "
+              + "If it closed suddenly or HubWarden.exe disappeared, your antivirus may have quarantined it by mistake: "
+              + "restore it from the antivirus quarantine and add an exception. Check that the action finished, and see Settings > Logs for details.";
     }
 
     /// <summary>Runs every local check again (about a minute because of the disk).</summary>

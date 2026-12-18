@@ -444,6 +444,8 @@ public sealed class SettingsViewModel : ObservableObject
                 return;
             }
 
+            // Audit: the installer will close HubWarden, so say it before it starts.
+            AppLog.Current.Info("app", $"update installer {update.Version} launched");
             if (!LaunchInstaller(path))
             {
                 UpdateKind = MessageKind.Warning;

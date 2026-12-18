@@ -48,6 +48,8 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = Services.GetRequiredService<MainWindow>();
+        // Normal exit removes the session file; without it the next start knows the app was killed.
+        _window.Closed += (_, _) => AppLog.Current.Stop();
         _window.Activate();
     }
 

@@ -40,6 +40,9 @@ public static class WingetUpdater
     private const int CancelledByUser = unchecked((int)0x8A15010C);
     private const int InstallerHashMismatch = unchecked((int)0x8A150011);
 
+    /// <summary>Not a winget code: winget.exe itself is missing.</summary>
+    private const int WingetMissingCode = -1;
+
     /// <summary>
     /// Arguments for one upgrade, matched on the exact name shown in Settings > Apps.
     /// Passed as a list (never a command line string), so a name cannot inject options.
@@ -56,6 +59,48 @@ public static class WingetUpdater
         ];
     }
 
+    /// <summary>
+    /// Read-only check before any change: is a newer version of this exact program in the official catalogue?
+    /// Same local index as the upgrade; nothing is installed and no restore point is needed.
+    /// </summary>
+    public static IReadOnlyList<string> CheckArguments(string displayName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+        return
+        [
+            "list", "--name", displayName.Trim(), "--exact",
+            "--source", "winget", "--upgrade-available",
+            "--disable-interactivity", "--accept-source-agreements",
+        ];
+    }
+
+    /// <summary>Null when winget has a newer version (or could not tell): go on. Otherwise why there is nothing to do.</summary>
+    public static UpdateOutcome? DescribeCheck(int exitCode) => exitCode switch
+    {
+        NoApplicationsFound => new(UpdateOutcomeKind.NoUpdate, "winget has no newer version of this program. If the fix is in a new major version (a separate program, e.g. Python 3.13 instead of 3.11), install it from the publisher's website."),
+        MultipleApplicationsFound => Describe(exitCode),
+        _ => null,
+    };
+
+    public static async Task<UpdateOutcome?> CheckAsync(string displayName, CancellationToken cancellationToken)
+    {
+        var winget = FindWinget();
+        if (winget is null)
+        {
+            return Describe(WingetMissingCode);
+        }
+
+        var start = new ProcessStartInfo(winget) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var argument in CheckArguments(displayName))
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("winget could not be started.");
+        await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        return DescribeCheck(process.ExitCode);
+    }
+
     public static UpdateOutcome Describe(int exitCode) => exitCode switch
     {
         0 => new(UpdateOutcomeKind.Updated, "Updated to the latest version."),
@@ -64,6 +109,7 @@ public static class WingetUpdater
         NoApplicationsFound => new(UpdateOutcomeKind.NotInWinget, "This program is not in the official winget catalogue. Update it from the publisher's website."),
         MultipleApplicationsFound => new(UpdateOutcomeKind.Ambiguous, "Several installed programs have this name. Update it from the program itself or the publisher's website."),
         CancelledByUser => new(UpdateOutcomeKind.Cancelled, "The update was cancelled."),
+        WingetMissingCode => new(UpdateOutcomeKind.WingetMissing, "winget is not installed. Install \"App Installer\" from the Microsoft Store, or update the program from the publisher's website."),
         InstallerHashMismatch => new(UpdateOutcomeKind.Failed, "The downloaded installer did not match its published checksum, so winget refused it. Nothing was installed."),
         _ => new(UpdateOutcomeKind.Failed, string.Create(CultureInfo.InvariantCulture, $"winget could not update this program (code 0x{exitCode:X8}).")),
     };
@@ -80,7 +126,7 @@ public static class WingetUpdater
         var winget = FindWinget();
         if (winget is null)
         {
-            return new(UpdateOutcomeKind.WingetMissing, "winget is not installed. Install \"App Installer\" from the Microsoft Store, or update the program from the publisher's website.");
+            return Describe(WingetMissingCode);
         }
 
         var start = new ProcessStartInfo(winget) { UseShellExecute = false, CreateNoWindow = true };

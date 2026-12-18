@@ -26,6 +26,10 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
     private readonly Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> _analyze;
     private readonly Func<string, CancellationToken, Task<ElevationResult>>? _createRestorePoint;
     private readonly Func<string, CancellationToken, Task<UpdateOutcome>>? _upgrade;
+    private readonly Func<string, CancellationToken, Task<UpdateOutcome?>>? _checkUpgrade;
+
+    /// <summary>Programs (name and version) winget has nothing for, this session: the button stays off.</summary>
+    private readonly HashSet<string> _nothingToUpdate = new(StringComparer.OrdinalIgnoreCase);
     private readonly DismissedFlaws _dismissed;
     private IReadOnlyList<InstalledSoftware> _software = [];
     private IReadOnlyList<SoftwareMatch> _matches = [];
@@ -50,7 +54,8 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             CveModule.AnalyzeAsync,
             (description, ct) => restorePoints!.CreateAsync(description, ct),
             WingetUpdater.UpgradeAsync,
-            DismissedFlaws.Load(DismissedFlaws.DefaultPath))
+            DismissedFlaws.Load(DismissedFlaws.DefaultPath),
+            WingetUpdater.CheckAsync)
     {
         ArgumentNullException.ThrowIfNull(module);
         Title = module.Title;
@@ -62,14 +67,16 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         Func<IReadOnlyList<InstalledSoftware>, CancellationToken, Task<(SyncResult Database, IReadOnlyList<SoftwareMatch> Matches)>> analyze,
         Func<string, CancellationToken, Task<ElevationResult>>? createRestorePoint = null,
         Func<string, CancellationToken, Task<UpdateOutcome>>? upgrade = null,
-        DismissedFlaws? dismissed = null)
+        DismissedFlaws? dismissed = null,
+        Func<string, CancellationToken, Task<UpdateOutcome?>>? checkUpgrade = null)
     {
+        _checkUpgrade = checkUpgrade;
         _dismissed = dismissed ?? DismissedFlaws.InMemory();
         DismissSelectedCommand = new RelayCommand(DismissSelected, () => SelectedRow is { IsVulnerable: true });
         RestoreSelectedCommand = new RelayCommand(RestoreSelected, () => SelectedRow is { HasDismissed: true });
         _createRestorePoint = createRestorePoint;
         _upgrade = upgrade;
-        UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => IsIdle && SelectedRow is { IsVulnerable: true });
+        UpdateSelectedCommand = new AsyncRelayCommand(UpdateSelectedAsync, () => IsIdle && SelectedRow is { IsVulnerable: true } row && !_nothingToUpdate.Contains(UpdateKey(row)));
         _listSoftware = listSoftware;
         _updateDatabase = updateDatabase;
         _analyze = analyze;
@@ -427,14 +434,42 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             return;
         }
 
+        UpdateMessage = string.Empty;
+        UpdateSucceeded = false;
+
+        // Ask winget first (read-only): no confirmation, restore point or admin prompt when there is nothing to install.
+        if (_checkUpgrade is not null)
+        {
+            IsBusy = true;
+            Summary = $"Checking winget for a newer version of {row.Name}...";
+            UpdateOutcome? nothing;
+            try
+            {
+                using var timing = AppLog.Current.Time("cve", "winget check");
+                nothing = await _checkUpgrade(row.Software.Name, cancellationToken).ConfigureAwait(true);
+                timing.Details = $"outcome={nothing?.Kind.ToString() ?? "Available"}";
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+
+            if (nothing is not null)
+            {
+                RememberNothingToUpdate(row, nothing);
+                Summary = DescribeCounts();
+                return;
+            }
+
+            Summary = DescribeCounts();
+        }
+
         if (ConfirmUpdateAsync is null || !await ConfirmUpdateAsync(row.Name).ConfigureAwait(true))
         {
             return;
         }
 
         IsBusy = true;
-        UpdateMessage = string.Empty;
-        UpdateSucceeded = false;
         var updated = false;
         try
         {
@@ -460,6 +495,10 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
             UpdateSucceeded = outcome.Succeeded;
             UpdateMessage = $"{row.Name}: {outcome.Message}";
             updated = outcome.Succeeded;
+            if (outcome.Kind is UpdateOutcomeKind.NoUpdate or UpdateOutcomeKind.NotInWinget or UpdateOutcomeKind.Ambiguous)
+            {
+                RememberNothingToUpdate(row, outcome);
+            }
         }
         finally
         {
@@ -475,6 +514,16 @@ public sealed class VulnerabilitiesViewModel : ObservableObject
         {
             Summary = DescribeCounts();
         }
+    }
+
+    private static string UpdateKey(SoftwareRowViewModel row) => $"{row.Software.Name}\t{row.Software.Version}";
+
+    private void RememberNothingToUpdate(SoftwareRowViewModel row, UpdateOutcome outcome)
+    {
+        _nothingToUpdate.Add(UpdateKey(row));
+        UpdateSucceeded = false;
+        UpdateMessage = $"{row.Name}: {outcome.Message}";
+        UpdateSelectedCommand.NotifyCanExecuteChanged();
     }
 
     private string DescribeCounts()

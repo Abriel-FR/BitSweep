@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using HubWarden.Core.Files;
+using HubWarden.Core.Logging;
 using Microsoft.VisualBasic.FileIO;
 
 namespace HubWarden.Platform;
@@ -34,6 +35,8 @@ public sealed class ShellFileService : IShellFileService
             return new RecycleResult(RecycleOutcome.NoRecycleBin, "This drive has no Recycle Bin, so nothing is deleted here.");
         }
 
+        // Audit: the line is on disk before Windows starts moving anything (no path: it is personal data).
+        using var timing = AppLog.Current.Time("disk", isFolder ? "move folder to recycle bin" : "move file to recycle bin");
         try
         {
             // AllDialogs: Windows shows progress and asks before deleting for good
@@ -49,11 +52,14 @@ public sealed class ShellFileService : IShellFileService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
+            timing.Failed = true;
             return new RecycleResult(RecycleOutcome.Failed, ex.Message);
         }
 
-        return Directory.Exists(path) || File.Exists(path)
-            ? new RecycleResult(RecycleOutcome.Cancelled, "Nothing was moved.")
-            : new RecycleResult(RecycleOutcome.Recycled, "Moved to the Recycle Bin.");
+        var moved = !Directory.Exists(path) && !File.Exists(path);
+        timing.Details = moved ? "outcome=Recycled" : "outcome=Cancelled";
+        return moved
+            ? new RecycleResult(RecycleOutcome.Recycled, "Moved to the Recycle Bin.")
+            : new RecycleResult(RecycleOutcome.Cancelled, "Nothing was moved.");
     }
 }

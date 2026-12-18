@@ -26,7 +26,7 @@ public sealed class AppLogTests : IDisposable
         }
 
         var text = File.ReadAllText(Path.Join(_folder, "hubwarden-20261216.log"));
-        Assert.Matches(@"^2026-12-16T20:00:00\.000\+00:00 INFO  \[drivers\] read done in \d+ ms devices=212", text);
+        Assert.Matches(@"(?m)^2026-12-16T20:00:00\.000\+00:00 INFO  \[drivers\] read done in \d+ ms devices=212", text);
     }
 
     [Fact]
@@ -52,5 +52,62 @@ public sealed class AppLogTests : IDisposable
 
         Assert.False(File.Exists(Path.Join(_folder, "hubwarden-20261201.log")));
         Assert.True(File.Exists(Path.Join(_folder, "hubwarden-20261212.log")));
+    }
+
+    [Fact]
+    public void Writes_a_started_line_before_the_action_runs()
+    {
+        var log = AppLog.Create(_folder, new Clock(DateTimeOffset.UnixEpoch));
+
+        using (log.Time("cve", "winget update"))
+        {
+            // The process could be killed here: the start is already on disk.
+            Assert.Contains("[cve] winget update started", File.ReadAllText(log.CurrentFile!), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void A_killed_session_reports_the_action_in_progress_at_next_start()
+    {
+        var clock = new Clock(DateTimeOffset.UnixEpoch);
+        var killed = AppLog.Create(_folder, clock);
+        killed.BeginSession();
+        _ = killed.Time("admin", "CreateRestorePoint"); // never disposed: process killed
+
+        var next = AppLog.Create(_folder, clock);
+        next.BeginSession();
+
+        Assert.Equal(["admin: CreateRestorePoint"], next.InterruptedActions);
+        Assert.Contains("interrupted during: admin: CreateRestorePoint", File.ReadAllText(next.CurrentFile!), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_normal_stop_or_an_idle_end_reports_nothing()
+    {
+        var clock = new Clock(DateTimeOffset.UnixEpoch);
+        var first = AppLog.Create(_folder, clock);
+        first.BeginSession();
+        using (first.Time("disk", "scan drive"))
+        {
+        }
+
+        first.Stop();
+        Assert.False(File.Exists(Path.Join(_folder, AppLog.SessionFileName)));
+
+        var idle = AppLog.Create(_folder, clock);
+        idle.BeginSession(); // ended without Stop, e.g. Windows shut down with the app open, but nothing was running
+
+        var next = AppLog.Create(_folder, clock);
+        next.BeginSession();
+        Assert.Empty(next.InterruptedActions);
+    }
+
+    [Fact]
+    public void Home_explains_an_interrupted_session_only_when_an_action_was_running()
+    {
+        Assert.Empty(Presentation.Home.HomeViewModel.DescribeInterrupted([]));
+        var text = Presentation.Home.HomeViewModel.DescribeInterrupted(["cve: winget update"]);
+        Assert.Contains("cve: winget update", text, StringComparison.Ordinal);
+        Assert.Contains("antivirus", text, StringComparison.Ordinal);
     }
 }

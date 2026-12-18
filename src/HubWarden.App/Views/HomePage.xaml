@@ -64,6 +64,14 @@
   <ScrollViewer>
     <StackPanel x:Name="PageStack" Padding="32,24,32,32" Spacing="16" MaxWidth="1600">
 
+      <!-- The previous session was killed during an action (e.g. antivirus quarantine): say so once. -->
+      <InfoBar
+          Severity="Warning"
+          IsClosable="True"
+          Title="HubWarden did not close normally last time"
+          Message="{x:Bind ViewModel.InterruptedMessage}"
+          IsOpen="{x:Bind ViewModel.HasInterruptedSession}" />
+
       <!-- Header: title, machine and last check, refresh. -->
       <Grid ColumnSpacing="12">
         <Grid.ColumnDefinitions>

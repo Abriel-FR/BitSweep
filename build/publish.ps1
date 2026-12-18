@@ -24,4 +24,15 @@ dotnet publish "$root/src/HubWarden.Elevated/HubWarden.Elevated.csproj" @common 
 if ($LASTEXITCODE) { throw "Helper publish failed" }
 
 Copy-Item (Join-Path $helperOut 'HubWarden.Elevated.exe') $out
+
+# Tidy install folder: no debug symbols, and only the English and French resource folders
+# (the UI is English; Windows falls back to English for system text in other languages).
+Get-ChildItem $out -Filter *.pdb -Recurse | Remove-Item -Force
+$keep = @('en', 'en-US', 'en-GB', 'fr', 'fr-FR')
+Get-ChildItem $out -Directory | Where-Object {
+    $_.Name -cmatch '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$' -and $keep -notcontains $_.Name -and
+    $(try { [void][Globalization.CultureInfo]::GetCultureInfo($_.Name, $true); $true } catch { $false })
+} | Remove-Item -Recurse -Force
+$count = (Get-ChildItem $out -Recurse -File).Count
+Write-Host "Tidied: $count files left"
 Write-Host "Published to $out"

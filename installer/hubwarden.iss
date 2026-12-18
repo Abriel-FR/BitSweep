@@ -47,6 +47,18 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"; InfoBeforeFile: "
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[InstallDelete]
+; Upgrade from 1.x: remove debug symbols and the ~100 language folders that are no longer shipped.
+; Everything still in the package is copied again just after, and user data lives in %LOCALAPPDATA%.
+Type: files; Name: "{app}\*.pdb"
+Type: filesandordirs; Name: "{app}\??-??"
+Type: filesandordirs; Name: "{app}\??-???"
+Type: filesandordirs; Name: "{app}\???-??"
+Type: filesandordirs; Name: "{app}\??-????-??"
+Type: filesandordirs; Name: "{app}\??-????-???"
+Type: filesandordirs; Name: "{app}\???-????-??"
+Type: filesandordirs; Name: "{app}\??-????"
+
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

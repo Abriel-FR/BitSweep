@@ -39,7 +39,7 @@ public class WingetUpdateTests
         Assert.Null(VulnerabilityMatcher.FixedVersion([Before("24.09"), new("v", "p", "24.08", "", "", "", "")]));
     }
 
-    private static (VulnerabilitiesViewModel Vm, List<string> Calls) Create(ElevationResult restore, UpdateOutcome outcome)
+    private static (VulnerabilitiesViewModel Vm, List<string> Calls) Create(ElevationResult restore, UpdateOutcome outcome, UpdateOutcome? check = null)
     {
         var app = new InstalledSoftware("Firefox", "Mozilla", "120.0", null, InstallScope.Machine);
         var cve = new CveSummary("CVE-1", DateTimeOffset.UnixEpoch, 8.8, "High", "Flaw", false, false);
@@ -61,6 +61,12 @@ public class WingetUpdateTests
             {
                 calls.Add($"upgrade:{name}");
                 return Task.FromResult(outcome);
+            },
+            null,
+            (name, _) =>
+            {
+                calls.Add($"check:{name}");
+                return Task.FromResult(check);
             })
         {
             ConfirmUpdateAsync = _ => Task.FromResult(true),
@@ -78,7 +84,7 @@ public class WingetUpdateTests
 
         await vm.UpdateSelectedCommand.ExecuteAsync(null);
 
-        Assert.Equal(["analyze", "restore:Update Firefox", "upgrade:Firefox", "analyze"], calls);
+        Assert.Equal(["analyze", "check:Firefox", "restore:Update Firefox", "upgrade:Firefox", "analyze"], calls);
         Assert.True(vm.UpdateSucceeded);
     }
 
@@ -106,6 +112,30 @@ public class WingetUpdateTests
 
         await vm.UpdateSelectedCommand.ExecuteAsync(null);
 
-        Assert.Equal(["analyze"], calls);
+        Assert.Equal(["analyze", "check:Firefox"], calls);
+    }
+
+    [Fact]
+    public void Checks_with_a_read_only_list_of_available_upgrades()
+    {
+        var args = WingetUpdater.CheckArguments("Python 3.11.9 (64-bit)");
+
+        Assert.Equal(["list", "--name", "Python 3.11.9 (64-bit)", "--exact", "--source", "winget", "--upgrade-available"], args.Take(7));
+        Assert.Null(WingetUpdater.DescribeCheck(0));
+        Assert.Equal(UpdateOutcomeKind.NoUpdate, WingetUpdater.DescribeCheck(unchecked((int)0x8A150014))!.Kind);
+    }
+
+    [Fact]
+    public async Task No_newer_version_means_no_restore_point_and_the_button_turns_off()
+    {
+        var (vm, calls) = Create(new ElevationResult(ElevationExitCode.Success), WingetUpdater.Describe(0), WingetUpdater.DescribeCheck(unchecked((int)0x8A150014)));
+        await vm.EnsureLoadedAsync();
+        vm.SelectedRow = vm.Rows[0];
+
+        await vm.UpdateSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(["analyze", "check:Firefox"], calls);
+        Assert.StartsWith("Firefox: winget has no newer version", vm.UpdateMessage, StringComparison.Ordinal);
+        Assert.False(vm.UpdateSelectedCommand.CanExecute(null));
     }
 }

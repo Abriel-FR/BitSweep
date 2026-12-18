@@ -26,7 +26,7 @@ SignPath Foundation conditions (https://signpath.org/terms), checked before appl
 - "Code signing policy" and privacy statement in README (home page) and linked from every release.
 - Installer has an uninstaller; system changes are confirmed and preceded by a restore point.
 
-Apply at https://signpath.org/apply. Besides the conditions above, SignPath judges the project's reputation: independent
+Applied in December 2026 (pending) at https://signpath.org/apply. Besides the conditions above, SignPath judges the project's reputation: independent
 evidence of use (reviews, articles, community discussions, WinGet listing, downloads, stars). Stars alone are not enough.
 
 After acceptance:
